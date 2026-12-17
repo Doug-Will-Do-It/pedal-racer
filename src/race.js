@@ -11,6 +11,7 @@
 //   distance - how far the Rider has travelled along the track
 //   lane     - which of the three Lanes the Rider is in: 0 (far), 1 (middle), 2 (near)
 //   jump     - null on the ground, or { elapsed } seconds into a jump off a Ramp
+//   boostLeft - seconds of Boost left (0 when not boosting)
 //   nextRamp - index of the next Ramp ahead of the Rider
 //   paused   - true while the Race is on hold (for example, the Bike disconnected)
 //   finished - true once the Rider reaches the end of the track
@@ -29,6 +30,11 @@ export const LANE_COUNT = 3;
 // A jump off a Ramp lasts this long (seconds) and goes this high (track units).
 export const JUMP_SECONDS = 0.9;
 export const JUMP_HEIGHT = 26;
+// A Boost lasts this long (seconds) and adds this much speed on top.
+export const BOOST_SECONDS = 1.5;
+export const BOOST_EXTRA_SPEED = 120;
+// While boosting, the Rider speeds up this quickly (units per second, per second).
+const BOOST_ACCELERATION = 400;
 
 // A track that never ends and has nothing on it (handy for tests).
 const OPEN_TRACK = { length: Infinity, ramps: [] };
@@ -42,6 +48,7 @@ export function createRace(mode = "big", track = OPEN_TRACK) {
     distance: 0,
     lane: 1,
     jump: null,
+    boostLeft: 0,
     nextRamp: 0,
     paused: false,
     finished: false,
@@ -56,6 +63,11 @@ export function pauseRace(race) {
 /** Carry on from exactly where the Race was paused. */
 export function resumeRace(race) {
   return { ...race, paused: false };
+}
+
+/** True while a Boost is going. */
+export function isBoosting(race) {
+  return race.boostLeft > 0;
 }
 
 /** How high the Rider is off the ground right now (0 when not jumping). */
@@ -79,7 +91,8 @@ function targetSpeedFor(mode, effort) {
  * Move the Race forward by `dt` seconds.
  * `input` says what the Rider is doing: { pedal, laneChange }, where pedal is
  * the pedal effort from 0 (not pedaling) to 1 (pedaling as hard as counts), and
- * laneChange is -1 (move a Lane left), +1 (move a Lane right) or 0.
+ * laneChange is -1 (move a Lane left), +1 (move a Lane right) or 0, and
+ * boost is true at the moment the green button (or spacebar) is pressed.
  * Returns a NEW state and never changes the old one.
  */
 export function stepRace(race, input, dt) {
@@ -87,12 +100,19 @@ export function stepRace(race, input, dt) {
 
   // Negative effort (pedaling backwards) counts as no effort.
   const effort = Math.min(Math.max(input.pedal ?? 0, 0), 1);
-  const targetSpeed = targetSpeedFor(race.mode, effort);
+
+  // A Boost press starts (or restarts) a Boost; otherwise it counts down.
+  const boostLeft = input.boost ? BOOST_SECONDS : Math.max(race.boostLeft - dt, 0);
+  const boosting = boostLeft > 0;
+
+  let targetSpeed = targetSpeedFor(race.mode, effort);
+  if (boosting) targetSpeed += BOOST_EXTRA_SPEED;
 
   // Speed up or slow down smoothly toward that speed, never overshooting it.
   let speed = race.speed;
   if (speed < targetSpeed) {
-    speed = Math.min(speed + PEDAL_ACCELERATION * dt, targetSpeed);
+    const acceleration = boosting ? BOOST_ACCELERATION : PEDAL_ACCELERATION;
+    speed = Math.min(speed + acceleration * dt, targetSpeed);
   } else {
     speed = Math.max(speed - COAST_DECELERATION * dt, targetSpeed);
   }
@@ -123,5 +143,5 @@ export function stepRace(race, input, dt) {
     finished = true;
   }
 
-  return { ...race, speed, distance, lane, jump, nextRamp, finished };
+  return { ...race, speed, distance, lane, jump, boostLeft, nextRamp, finished };
 }
