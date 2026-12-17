@@ -115,6 +115,8 @@ export function drawRace(ctx, canvas, race) {
 
   const offsetX = Math.floor((canvas.width - PIXEL_WIDTH * scale) / 2);
   const offsetY = Math.floor((canvas.height - PIXEL_HEIGHT * scale) / 2);
+  // save/restore keeps this frame's clipping from carrying over to the next frame.
+  ctx.save();
   ctx.setTransform(scale, 0, 0, scale, offsetX, offsetY);
   ctx.imageSmoothingEnabled = false;
 
@@ -131,4 +133,5 @@ export function drawRace(ctx, canvas, race) {
   // A simple speed bar in the top-left corner (no reading needed).
   rect(ctx, 8, 8, 64, 8, "#202020");
   rect(ctx, 10, 10, Math.round(60 * (race.speed / TOP_SPEED)), 4, "#ffd23f");
+  ctx.restore();
 }
