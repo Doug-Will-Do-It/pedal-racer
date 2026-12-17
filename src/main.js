@@ -74,7 +74,17 @@ function handleBikeDisconnect() {
 
 // Reconnect: first try the same Bike without the list; if that fails, show the list.
 reconnectButton.addEventListener("click", async () => {
+  if (reconnectButton.disabled) return; // already trying
+  reconnectButton.disabled = true;
   reconnectMessage.textContent = "Connecting…";
+  try {
+    await tryReconnect();
+  } finally {
+    reconnectButton.disabled = false;
+  }
+});
+
+async function tryReconnect() {
   let connected = null;
   try {
     if (lastDevice) connected = await openBike(lastDevice, bikeCallbacks);
@@ -94,7 +104,7 @@ reconnectButton.addEventListener("click", async () => {
   useBike(connected);
   reconnectScreen.hidden = true;
   race = resumeRace(race);
-});
+}
 
 function useBike(connected) {
   bike = connected;
