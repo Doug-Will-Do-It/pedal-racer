@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRace, stepRace } from "../src/race.js";
+import { createRace, stepRace, pauseRace, resumeRace } from "../src/race.js";
 
 // Helper: run the race forward for `seconds`, in small steps like the browser does.
 function run(race, input, seconds) {
@@ -89,4 +89,21 @@ test("the Rider never leaves the top or bottom Lane", () => {
   assert.equal(race.lane, 2);
   for (let i = 0; i < 5; i++) race = stepRace(race, { pedal: 0, laneChange: -1 }, 1 / 60);
   assert.equal(race.lane, 0);
+});
+
+test("a paused Race doesn't move, even while pedaling", () => {
+  const moving = run(createRace(), { pedal: 1 }, 2);
+  const paused = pauseRace(moving);
+  const later = run(paused, { pedal: 1, laneChange: 1 }, 3);
+  assert.equal(later.distance, paused.distance);
+  assert.equal(later.lane, paused.lane);
+  assert.equal(later.paused, true);
+});
+
+test("after resuming, the Race carries on from the same place", () => {
+  const moving = run(createRace(), { pedal: 1 }, 2);
+  const resumed = resumeRace(run(pauseRace(moving), { pedal: 1 }, 3));
+  assert.equal(resumed.paused, false);
+  assert.equal(resumed.distance, moving.distance);
+  assert.ok(run(resumed, { pedal: 1 }, 1).distance > moving.distance);
 });

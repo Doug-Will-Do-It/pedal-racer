@@ -9,6 +9,7 @@
 //   speed    - how fast the Rider is moving, in track units per second
 //   distance - how far the Rider has travelled along the track
 //   lane     - which of the three Lanes the Rider is in: 0 (far), 1 (middle), 2 (near)
+//   paused   - true while the Race is on hold (for example, the Bike disconnected)
 
 // How quickly the Rider speeds up while pedaling (track units per second, per second).
 export const PEDAL_ACCELERATION = 150;
@@ -21,7 +22,17 @@ export const LANE_COUNT = 3;
 
 /** A new Race: the Rider waits at the start, not moving. */
 export function createRace() {
-  return { speed: 0, distance: 0, lane: 1 };
+  return { speed: 0, distance: 0, lane: 1, paused: false };
+}
+
+/** Put the Race on hold: nothing moves until it's resumed. */
+export function pauseRace(race) {
+  return { ...race, paused: true };
+}
+
+/** Carry on from exactly where the Race was paused. */
+export function resumeRace(race) {
+  return { ...race, paused: false };
 }
 
 /**
@@ -32,6 +43,8 @@ export function createRace() {
  * Returns a NEW state and never changes the old one.
  */
 export function stepRace(race, input, dt) {
+  if (race.paused) return race;
+
   // The speed the Rider is heading for: harder pedaling means faster.
   const effort = Math.min(Math.max(input.pedal ?? 0, 0), 1);
   const targetSpeed = effort * TOP_SPEED;
