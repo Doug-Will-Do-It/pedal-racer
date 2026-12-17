@@ -1,0 +1,143 @@
+// The first-person view: the Race seen through the Rider's eyes, like a
+// classic arcade racer. Drawn on the same chunky pixel grid as the rest of the
+// game, using only rectangles, so it stays quick on an older iPad.
+//
+// Layers, back to front:
+//   1. sky and clouds
+//   2. hills on the horizon
+//   3. grass and the dirt road, drawn one screen row at a time
+//   4. the handlebars and front of the Bike
+//   5. the speed bar and confetti
+// See projection.js for the maths.
+
+import { rect, withPixelGrid, drawHud, PIXEL_HEIGHT } from "./draw.js";
+import {
+  HORIZON_Y, FOCAL, CAMERA_HEIGHT, CAMERA_BEHIND, ROAD_HALF_WIDTH, LANE_WIDTH, laneX, distanceAtRow,
+} from "./projection.js";
+
+const COLORS = {
+  skyTop: "#3c7cf0",
+  skyMid: "#5c94fc",
+  skyLow: "#8cb8ff",
+  cloud: "#ffffff",
+  hillFar: "#5aa864",
+  hillNear: "#3cb44b",
+  grass: "#6cc24a",
+  grassDark: "#5bb03c",
+  dirt: "#c8783c",
+  dirtDark: "#b86c34",
+  edge: "#ffffff",
+  edgeDark: "#e63946",
+  laneLine: "#f4e4c4",
+  bar: "#d0d0d0",
+  barDark: "#8a8a8a",
+  grip: "#202020",
+  fender: "#e63946",
+  fenderDark: "#a8262f",
+  tyre: "#202020",
+};
+
+// The road's colour bands are this long, in track units. Watching them slide
+// toward you is what makes it feel like moving.
+const BAND_LENGTH = 40;
+const EDGE_WIDTH = 5; // the red-and-white kerb at each side of the road
+
+/**
+ * Draw one frame of a Race in first person.
+ * view = { race, displayLane, confetti }. displayLane slides smoothly toward
+ * race.lane, and the camera follows it sideways.
+ */
+export function drawFirstPerson(ctx, canvas, view) {
+  withPixelGrid(ctx, canvas, (width) => {
+    const { race } = view;
+    const camera = { x: laneX(view.displayLane), height: CAMERA_HEIGHT };
+    drawSky(ctx, width);
+    drawHills(ctx, width);
+    drawRoad(ctx, width, race, camera);
+    drawHandlebars(ctx, width);
+    drawHud(ctx, race, view.confetti);
+  });
+}
+
+function drawSky(ctx, width) {
+  rect(ctx, 0, 0, width, 24, COLORS.skyTop);
+  rect(ctx, 0, 24, width, 24, COLORS.skyMid);
+  rect(ctx, 0, 48, width, HORIZON_Y - 48, COLORS.skyLow);
+  // A few chunky clouds.
+  for (const [x, y] of [[0.32, 14], [0.6, 8], [0.85, 26]]) {
+    const cx = Math.round(x * width);
+    rect(ctx, cx, y, 30, 6, COLORS.cloud);
+    rect(ctx, cx + 6, y - 4, 16, 4, COLORS.cloud);
+  }
+}
+
+// Two rows of rounded, stepped hills sitting on the horizon.
+function drawHills(ctx, width) {
+  drawHillRow(ctx, width, 0, 22, 70, COLORS.hillFar);
+  drawHillRow(ctx, width, 35, 14, 50, COLORS.hillNear);
+}
+
+function drawHillRow(ctx, width, shift, height, spacing, color) {
+  for (let x = -spacing + (shift % spacing); x < width + spacing; x += spacing) {
+    // Each hill is a stack of rectangles, narrower toward the top.
+    for (let step = 0; step < height; step += 2) {
+      const half = Math.round((spacing * 0.6) * Math.sqrt(1 - step / height));
+      rect(ctx, x - half, HORIZON_Y - step - 2, half * 2, 2, color);
+    }
+  }
+}
+
+// Draw the ground one screen row at a time, from the horizon to the bottom.
+// Each row is a slice of the track some distance ahead.
+function drawRoad(ctx, width, race, camera) {
+  const middle = width / 2;
+  for (let y = HORIZON_Y; y < PIXEL_HEIGHT; y++) {
+    // Use the middle of the row, so the top row isn't infinitely far away.
+    const ahead = distanceAtRow(y + 0.5, camera.height);
+    const scale = FOCAL / ahead; // pixels per track unit on this row
+    // Where on the track this row is: the front wheel is CAMERA_BEHIND ahead.
+    const trackPosition = race.distance + ahead - CAMERA_BEHIND;
+    const light = Math.floor(trackPosition / BAND_LENGTH) % 2 === 0;
+
+    rect(ctx, 0, y, width, 1, light ? COLORS.grass : COLORS.grassDark);
+
+    const roadMiddle = middle - camera.x * scale;
+    const half = ROAD_HALF_WIDTH * scale;
+    const edge = Math.max(1, EDGE_WIDTH * scale);
+    rect(ctx, roadMiddle - half - edge, y, Math.ceil(half * 2 + edge * 2), 1, light ? COLORS.edge : COLORS.edgeDark);
+    rect(ctx, roadMiddle - half, y, Math.ceil(half * 2), 1, light ? COLORS.dirt : COLORS.dirtDark);
+
+    // Dashed lines between the Lanes, on every other band.
+    if (light) {
+      const lineWidth = Math.max(1, 1.5 * scale);
+      for (const side of [-LANE_WIDTH / 2, LANE_WIDTH / 2]) {
+        rect(ctx, roadMiddle + side * scale - lineWidth / 2, y, Math.ceil(lineWidth), 1, COLORS.laneLine);
+      }
+    }
+  }
+}
+
+// The handlebars and the top of the front wheel, at the bottom of the view.
+function drawHandlebars(ctx, width) {
+  const middle = Math.round(width / 2);
+  const barY = PIXEL_HEIGHT - 22;
+  // Front wheel and mudguard.
+  rect(ctx, middle - 9, PIXEL_HEIGHT - 10, 18, 10, COLORS.tyre);
+  rect(ctx, middle - 11, PIXEL_HEIGHT - 14, 22, 6, COLORS.fender);
+  rect(ctx, middle - 11, PIXEL_HEIGHT - 9, 22, 2, COLORS.fenderDark);
+  // The stem up to the bars.
+  rect(ctx, middle - 3, barY, 6, PIXEL_HEIGHT - 14 - barY, COLORS.barDark);
+  // The bar, rising a little toward each end, and the grips.
+  for (const dir of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const x = dir < 0 ? middle - 12 - i * 12 : middle + i * 12;
+      rect(ctx, x, barY - Math.floor(i / 2), 12, 4, COLORS.bar);
+      rect(ctx, x, barY + 3 - Math.floor(i / 2), 12, 1, COLORS.barDark);
+    }
+    const gripX = dir < 0 ? middle - 12 - 5 * 12 - 4 : middle + 5 * 12;
+    rect(ctx, gripX, barY - 4, 16, 7, COLORS.grip);
+  }
+  // A small round number plate in the middle.
+  rect(ctx, middle - 7, barY - 9, 14, 9, "#ffd23f");
+  rect(ctx, middle - 1, barY - 7, 2, 5, "#202020");
+}

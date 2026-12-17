@@ -9,6 +9,8 @@
 // bales) between the Ramps, one at a time, so there's always a free Lane.
 
 const LENGTHS = { little: 15000, big: 18000 };
+// ?track=short in the address: a 10-second track for quick checks.
+const SHORT_LENGTH = 3000;
 
 // Gaps between Ramps repeat in this pattern, so they don't feel too regular.
 const RAMP_GAPS = [900, 1200, 1000, 1400, 1100];
@@ -19,9 +21,12 @@ const CLEAR_BEFORE_FINISH = 400; // no Ramps right at the finish line
 const OBSTACLE_LANES = [1, 0, 2, 2, 1, 0, 1, 2];
 const KINDS = ["puddle", "hay"];
 
-/** Build the track for a mode: "little" or "big". Always the same track. */
-export function buildTrack(mode) {
-  const length = LENGTHS[mode];
+/**
+ * Build the track for a mode: "little" or "big". Always the same track.
+ * options.short makes a short track for testing (?track=short).
+ */
+export function buildTrack(mode, options = {}) {
+  const length = options.short ? SHORT_LENGTH : LENGTHS[mode];
   const ramps = [];
   let at = FIRST_RAMP;
   for (let i = 0; at < length - CLEAR_BEFORE_FINISH; i++) {
