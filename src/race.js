@@ -23,15 +23,21 @@ export function createRace() {
 
 /**
  * Move the Race forward by `dt` seconds.
- * `input` says what the Rider is doing: { pedaling: true or false }.
+ * `input` says what the Rider is doing: { pedal }, where pedal is the pedal
+ * effort from 0 (not pedaling) to 1 (pedaling as hard as counts).
  * Returns a NEW state and never changes the old one.
  */
 export function stepRace(race, input, dt) {
+  // The speed the Rider is heading for: harder pedaling means faster.
+  const effort = Math.min(Math.max(input.pedal ?? 0, 0), 1);
+  const targetSpeed = effort * TOP_SPEED;
+
+  // Speed up or slow down smoothly toward that speed, never overshooting it.
   let speed = race.speed;
-  if (input.pedaling) {
-    speed = Math.min(speed + PEDAL_ACCELERATION * dt, TOP_SPEED);
+  if (speed < targetSpeed) {
+    speed = Math.min(speed + PEDAL_ACCELERATION * dt, targetSpeed);
   } else {
-    speed = Math.max(speed - COAST_DECELERATION * dt, 0);
+    speed = Math.max(speed - COAST_DECELERATION * dt, targetSpeed);
   }
   const distance = race.distance + speed * dt;
   return { speed, distance };

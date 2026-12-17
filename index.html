@@ -5,8 +5,9 @@
     <!-- Make the page fit the screen on the iPad, and stop pinch-zooming. -->
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Pedal Racer</title>
     <!-- No tab icon for now; this stops the browser asking for favicon.ico. -->
     <link rel="icon" href="data:," />
@@ -15,6 +16,39 @@
   <body>
     <!-- The whole game is drawn on this canvas. -->
     <canvas id="game" aria-label="Pedal Racer game"></canvas>
+
+    <!-- Start screen: a grown-up connects the Bike, or plays with the keyboard. -->
+    <div id="start-screen" class="overlay">
+      <h1 class="title">Pedal Racer</h1>
+      <div class="button-row">
+        <button id="connect-bike" class="big-button" aria-label="Connect bike">
+          <!-- Original bike picture -->
+          <svg viewBox="0 0 64 40" class="icon" aria-hidden="true">
+            <circle cx="14" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="4" />
+            <circle cx="50" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="4" />
+            <path d="M14 28 L26 10 L42 10 L50 28 M26 10 L34 28 L42 10 M38 4 L46 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Connect bike</span>
+        </button>
+        <button id="play-keyboard" class="big-button secondary" aria-label="Play with the keyboard">
+          <!-- Original keyboard picture -->
+          <svg viewBox="0 0 64 40" class="icon" aria-hidden="true">
+            <rect x="2" y="6" width="60" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="4" />
+            <path d="M10 15h6M22 15h6M34 15h6M46 15h6M10 24h6M46 24h6M22 27h18" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <span>Keyboard</span>
+        </button>
+      </div>
+      <!-- Shown only when this browser can't use Bluetooth. -->
+      <div id="bluetooth-help" class="help" hidden>
+        <svg viewBox="0 0 40 40" class="help-icon" aria-hidden="true">
+          <circle cx="20" cy="20" r="18" fill="#e63946" />
+          <path d="M14 13 L26 26 L20 32 L20 8 L26 14 L14 27" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" />
+        </svg>
+        <p>This browser can't use Bluetooth. On the iPad, open the game in <b>Bluefy</b>. On the Mac, use <b>Chrome</b>. You can still play with the keyboard.</p>
+      </div>
+      <p id="start-message" class="message" role="status"></p>
+    </div>
 
     <!-- JavaScript modules need the page to be served by a web server
          (GitHub Pages, or the small local server in the README). -->

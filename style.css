@@ -11,10 +11,110 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+  color: #fff;
 }
 
 canvas {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* A screen that sits on top of the game, like the start screen. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+  background: rgba(26, 26, 46, 0.75);
+}
+
+.overlay[hidden],
+[hidden] {
+  display: none !important;
+}
+
+.title {
+  margin: 0;
+  font-size: min(10vw, 12vh);
+  letter-spacing: 0.05em;
+  color: #ffd23f;
+  text-shadow: 0.08em 0.08em 0 #e63946;
+}
+
+.button-row {
+  display: flex;
+  gap: 4vw;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Big, easy-to-tap buttons for little fingers and grown-ups. */
+.big-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1vh;
+  min-width: min(30vw, 320px);
+  min-height: min(30vh, 240px);
+  padding: 2vh 3vw;
+  border: 0.6vh solid #fff;
+  border-radius: 3vh;
+  background: #3cb44b;
+  color: #fff;
+  font: inherit;
+  font-size: min(4vw, 5vh);
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 1vh 0 #1f6b28;
+  touch-action: manipulation;
+}
+
+.big-button:active {
+  transform: translateY(0.8vh);
+  box-shadow: 0 0.2vh 0 #1f6b28;
+}
+
+.big-button.secondary {
+  background: #2b4c9b;
+  box-shadow: 0 1vh 0 #172a57;
+}
+
+.icon {
+  width: min(16vw, 18vh);
+  height: auto;
+}
+
+.help {
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+  max-width: 80vw;
+  padding: 1.5vh 2vw;
+  border-radius: 2vh;
+  background: rgba(0, 0, 0, 0.5);
+  font-size: min(2.6vw, 3.4vh);
+}
+
+.help p {
+  margin: 0;
+}
+
+.help-icon {
+  width: min(8vw, 10vh);
+  flex: none;
+}
+
+.message {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: min(2.6vw, 3.4vh);
+  text-align: center;
+  max-width: 80vw;
 }
