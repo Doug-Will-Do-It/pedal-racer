@@ -13,7 +13,8 @@ import { createSteering, readSteering } from "./steering.js";
 import { drawRace, drawModePicture, gridWidth, PIXEL_HEIGHT } from "./draw.js";
 import * as flowRules from "./game-flow.js";
 import { createConfetti, stepConfetti } from "./confetti.js";
-import { unlockAudio, playCheer } from "./sounds.js";
+import { unlockAudio, getAudio, playCheer } from "./sounds.js";
+import { createEngine } from "./engine-sound.js";
 import { buildTrack } from "./tracks.js";
 import { bluetoothAvailable, connectBike, openBike } from "./bike-link.js";
 import { decodeBikePacket } from "./bike-protocol.js";
@@ -217,9 +218,18 @@ homeButton.addEventListener("click", () => {
   confetti = [];
 });
 
-// Sound can only start after a tap or key press, so wake it up on the first one.
-window.addEventListener("pointerdown", unlockAudio, true);
-window.addEventListener("keydown", unlockAudio, true);
+// Sound can only start after a tap or key press, so wake it up on the first
+// one. The engine sound is made then too, and stays silent off the race screen.
+let engine = null;
+function wakeUpSound() {
+  const audio = unlockAudio();
+  if (audio && !engine) engine = createEngine(audio);
+}
+// iPad Safari-based browsers (like Bluefy) are fussy about which tap counts,
+// so listen for all the usual ones; extra calls are harmless.
+for (const type of ["pointerdown", "touchend", "click", "keydown"]) {
+  window.addEventListener(type, wakeUpSound, true);
+}
 
 // --- The keyboard ------------------------------------------------------------
 
@@ -289,6 +299,8 @@ function loop(now) {
   displayLane += (race.lane - displayLane) * slide;
   if (race.rival) rivalDisplayLane += (race.rival.lane - rivalDisplayLane) * slide;
 
+  // Paused (waiting for Reconnect) counts as not racing, so the engine goes quiet.
+  if (engine) engine.update(race.speed, isPlaying() && !race.paused && !race.finished);
   drawRace(ctx, canvas, { race, displayLane, rivalDisplayLane, confetti });
   requestAnimationFrame(loop);
 }
@@ -301,6 +313,8 @@ window.pedalRacerDebug = () => ({
   playing: isPlaying(),
   mode: flow.mode,
   race: { ...race, track: undefined },
+  sound: getAudio() ? getAudio().state : "off",
+  engine: Boolean(engine),
   bikeConnected: Boolean(bike),
   bikeInputs,
 });
