@@ -9,9 +9,18 @@ Pedal Racer is a side-scrolling motocross racing game for little kids, in the sp
 
 ## Play
 
-Once merged to `main`, the game is live at https://doug-will-do-it.github.io/pedal-racer/
+The game is live at https://doug-will-do-it.github.io/pedal-racer/
 
-Tap **Connect bike** and pick `FPDRP30` to ride with the Bike, or tap **Keyboard** to play without it.
+Tap **Connect bike** and pick `FPDRP30` to ride with the Bike, or tap **Keyboard** to play without it. Then pick a mode:
+
+- **Little Rider** (yellow): the rider rolls along on its own, and pedaling makes it faster. There are ramps and no obstacles.
+- **Big Rider** (red): pedal to move, steer around puddles and hay bales (bumping one causes a gentle wobble, never a crash), and race a friendly Computer racer.
+
+Every race ends with confetti and a cheer, win or lose, then **Ride again?** The small home button (top-right) goes back to the mode choice.
+
+On the Bike: pedal to go, turn the handlebars to change lane, and press the green button to Boost. On an iPad without the Bike, big touch buttons appear: ▲ and ▼ steer, the lightning bolt Boosts, and you hold the pedal button to pedal.
+
+For the first ride on the real bike, follow [docs/TESTING-ON-THE-BIKE.md](docs/TESTING-ON-THE-BIKE.md).
 
 Keyboard controls (for testing on the Mac):
 
@@ -37,15 +46,36 @@ The game is plain HTML, CSS and JavaScript, with no build step and nothing to in
 node --test
 ```
 
-The tests cover the race rules (speed, top speed, slowing down and stopping), which live in `src/race.js` and contain no browser code.
+The tests cover everything that doesn't need a browser:
+- the race rules
+- the modes, Boost, Wobble and the Computer racer
+- finishing and screen flow
+- decoding the Bike's packets
+- pedal speed smoothing and steering
+- the engine-sound curve
+- the touch buttons
+- the Bike light commands
 
 ## How the code is laid out
 
 - `index.html`, `style.css`: the page, which holds one canvas that fills the screen.
-- `src/main.js`: the game loop. It reads the keyboard, steps the race rules and draws each frame.
-- `src/race.js`: the race rules. Pure logic, tested.
-- `src/keyboard.js`: keeps track of which keys are held down.
-- `src/draw.js`: draws the track and rider in original retro pixel art.
+- `src/main.js`: the game loop and screens. It reads the inputs, steps the race rules, and draws each frame.
+- Game rules (pure logic, tested):
+  - `src/race.js`: the race rules, covering speed, Lanes, jumps, Boost, Wobble and the Computer racer.
+  - `src/tracks.js`: where the Ramps and Obstacles go in each mode.
+  - `src/game-flow.js`: which screen shows, and how you move between them.
+- Inputs:
+  - `src/keyboard.js`: keeps track of which keys are held down.
+  - `src/touch-controls.js`: the on-screen touch buttons, which feed the keyboard tracker.
+- The Bike:
+  - `src/bike-link.js`: Web Bluetooth connecting, notifications, and FFF2 writes. It never touches FFF6.
+  - `src/bike-protocol.js` and `src/aes.js`: decrypting and decoding the Bike's packets.
+  - `src/speed-smoother.js`, `src/steering.js` and `src/bike-buttons.js`: turning raw Bike readings into pedal effort, lane changes and Boost presses.
+  - `src/bike-lights.js`: encrypted light commands (best-effort).
+- Drawing and sound:
+  - `src/draw.js`: draws everything in original retro pixel art.
+  - `src/confetti.js`: the finish confetti.
+  - `src/sounds.js` and `src/engine-sound.js`: the cheer and engine sounds, made live with Web Audio. There are no sound files.
 - `tests/`: tests run by `node --test`.
 - `.github/workflows/tests.yml`: runs the tests on every pull request.
 - `.github/workflows/pages.yml`: publishes the site to GitHub Pages when `main` changes.
@@ -55,6 +85,7 @@ The tests cover the race rules (speed, top speed, slowing down and stopping), wh
 - `GLOSSARY.md`: the words the project uses.
 - `docs/adr/`: why key decisions were made.
 - `docs/bluetooth-protocol.md`: how the bike talks over Bluetooth.
+- `docs/TESTING-ON-THE-BIKE.md`: the checklist for the first real ride.
 
 ## License
 
