@@ -9,7 +9,8 @@
 import { createRace, stepRace, pauseRace, resumeRace } from "./race.js";
 import { createKeyboard, PEDAL_KEYS, STEER_LEFT_KEY, STEER_RIGHT_KEY } from "./keyboard.js";
 import { createSteering, readSteering } from "./steering.js";
-import { drawRace } from "./draw.js";
+import { drawRace, drawModePicture } from "./draw.js";
+import { buildTrack } from "./tracks.js";
 import { bluetoothAvailable, connectBike, openBike } from "./bike-link.js";
 import { decodeBikePacket } from "./bike-protocol.js";
 import { createSmoother, addReading, pedalRateAt } from "./speed-smoother.js";
@@ -25,13 +26,15 @@ const startScreen = document.getElementById("start-screen");
 const connectButton = document.getElementById("connect-bike");
 const keyboardButton = document.getElementById("play-keyboard");
 const startMessage = document.getElementById("start-message");
+const modeScreen = document.getElementById("mode-screen");
 const reconnectScreen = document.getElementById("reconnect-screen");
 const reconnectButton = document.getElementById("reconnect-bike");
 const reconnectMessage = document.getElementById("reconnect-message");
 
 let race = createRace();
 let displayLane = race.lane; // slides smoothly toward race.lane for drawing
-let playing = false; // false while the start screen is showing
+let playing = false; // true only while a Race is on screen
+let mode = "little"; // the mode picked last
 
 // --- The Bike ----------------------------------------------------------------
 
@@ -134,9 +137,22 @@ connectButton.addEventListener("click", async () => {
 
 keyboardButton.addEventListener("click", () => startPlaying());
 
+// After connecting (or picking the keyboard), show the mode choice.
 function startPlaying() {
   startScreen.hidden = true;
-  race = createRace();
+  modeScreen.hidden = false;
+}
+
+for (const picture of document.querySelectorAll(".mode-picture")) {
+  drawModePicture(picture, picture.dataset.mode);
+}
+document.getElementById("mode-little").addEventListener("click", () => startRace("little"));
+document.getElementById("mode-big").addEventListener("click", () => startRace("big"));
+
+function startRace(pickedMode) {
+  mode = pickedMode;
+  modeScreen.hidden = true;
+  race = createRace(mode, buildTrack(mode));
   displayLane = race.lane;
   playing = true;
 }
@@ -205,4 +221,10 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // For checking the game by hand in the browser console: pedalRacerDebug()
-window.pedalRacerDebug = () => ({ playing, race, bikeConnected: Boolean(bike), bikeInputs });
+window.pedalRacerDebug = () => ({
+  playing,
+  mode,
+  race: { ...race, track: undefined },
+  bikeConnected: Boolean(bike),
+  bikeInputs,
+});

@@ -50,6 +50,18 @@
       <p id="start-message" class="message" role="status"></p>
     </div>
 
+    <!-- Mode choice: two big pictures, no reading needed. -->
+    <div id="mode-screen" class="overlay" hidden>
+      <div class="button-row">
+        <button id="mode-little" class="big-button mode-button little" aria-label="Little Rider">
+          <canvas class="mode-picture" data-mode="little"></canvas>
+        </button>
+        <button id="mode-big" class="big-button mode-button big" aria-label="Big Rider">
+          <canvas class="mode-picture" data-mode="big"></canvas>
+        </button>
+      </div>
+    </div>
+
     <!-- Shown when the Bike disconnects in the middle of a Race. -->
     <div id="reconnect-screen" class="overlay" hidden>
       <button id="reconnect-bike" class="big-button" aria-label="Reconnect bike">
