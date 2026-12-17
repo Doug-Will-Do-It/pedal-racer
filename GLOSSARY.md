@@ -13,7 +13,7 @@ The child sitting on the **Bike** and playing **Pedal Racer**.
 _Avoid_: Player, kid, user
 
 **Bike**:
-The Fisher-Price Think & Learn Smart Cycle exercise bike (model DRP30), whose pedals, steering and buttons the **Rider** uses to play.
+The Fisher-Price Think & Learn Smart Cycle exercise bike (model DRP30, Bluetooth name FPDRP30), whose pedals, steering and buttons the **Rider** uses to play.
 _Avoid_: Cycle, trike, controller
 
 **Race**:
