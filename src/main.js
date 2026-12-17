@@ -15,6 +15,7 @@ import * as flowRules from "./game-flow.js";
 import { createConfetti, stepConfetti } from "./confetti.js";
 import { unlockAudio, getAudio, playCheer } from "./sounds.js";
 import { createEngine } from "./engine-sound.js";
+import { shouldShowTouchControls, isTouchScreen, attachTouchControls } from "./touch-controls.js";
 import { buildTrack } from "./tracks.js";
 import { bluetoothAvailable, connectBike, openBike } from "./bike-link.js";
 import { decodeBikePacket } from "./bike-protocol.js";
@@ -42,6 +43,8 @@ const finishScreen = document.getElementById("finish-screen");
 const finishMessage = document.getElementById("finish-message");
 const rideAgainButton = document.getElementById("ride-again");
 const homeButton = document.getElementById("home-button");
+const touchControls = document.getElementById("touch-controls");
+const touchScreen = isTouchScreen();
 
 let flow = flowRules.createFlow(); // which screen is showing (see game-flow.js)
 let race = createRace();
@@ -61,6 +64,12 @@ function showScreen(next) {
   finishScreen.hidden = flow.screen !== "finished";
   homeButton.hidden = flow.screen !== "race" && flow.screen !== "finished";
   if (flow.screen !== "race") reconnectScreen.hidden = true;
+  updateTouchControls();
+}
+
+// The touch buttons show only during a Race on a touch screen without the Bike.
+function updateTouchControls() {
+  touchControls.hidden = !shouldShowTouchControls({ screen: flow.screen, bikeConnected: Boolean(bike), touchScreen });
 }
 
 // --- The Bike ----------------------------------------------------------------
@@ -92,6 +101,7 @@ const bikeCallbacks = { onPacket: handleBikePacket, onDisconnect: handleBikeDisc
 
 function handleBikeDisconnect() {
   bike = null;
+  updateTouchControls();
   bikeInputs = null;
   smoother = createSmoother();
   steering = createSteering();
@@ -142,6 +152,7 @@ async function tryReconnect() {
 function useBike(connected) {
   bike = connected;
   lastDevice = connected.device;
+  updateTouchControls();
 }
 
 if (!bluetoothAvailable()) {
@@ -239,6 +250,7 @@ window.addEventListener("keydown", (event) => {
   keyboard.keyDown(event.key);
 });
 window.addEventListener("keyup", (event) => keyboard.keyUp(event.key));
+attachTouchControls(keyboard);
 // If the window loses focus, forget held keys so the Rider doesn't keep going.
 window.addEventListener("blur", () => keyboard.clear());
 

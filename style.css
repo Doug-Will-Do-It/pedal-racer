@@ -169,3 +169,53 @@ canvas {
   height: 100%;
   display: block;
 }
+
+/* Touch buttons: two columns at the screen's left and right edges, below the
+   sky, see-through so the track still shows. */
+.touch-controls {
+  position: fixed;
+  inset: auto 0 3vh 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 2vw;
+  pointer-events: none; /* only the buttons themselves catch taps */
+}
+
+.touch-column {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5vh;
+}
+
+.touch-button {
+  pointer-events: auto;
+  width: min(13vw, 20vh);
+  height: min(13vw, 20vh);
+  padding: 2.5vh;
+  border: 0.5vh solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: rgba(43, 76, 155, 0.45);
+  color: #fff;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.touch-button svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.touch-button.pedal {
+  background: rgba(60, 180, 75, 0.55);
+}
+
+.touch-button.boost {
+  background: rgba(255, 123, 0, 0.55);
+}
+
+.touch-button.pressed,
+.touch-button:active {
+  background: rgba(255, 255, 255, 0.45);
+}
