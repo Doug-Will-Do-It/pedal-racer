@@ -17,8 +17,8 @@ test("a new Race starts with the Rider stopped at the start", () => {
 
 test("holding the pedal key makes the Rider speed up over time", () => {
   const start = createRace();
-  const afterHalfSecond = run(start, { pedaling: true }, 0.5);
-  const afterTwoSeconds = run(start, { pedaling: true }, 2);
+  const afterHalfSecond = run(start, { pedal: 1 }, 0.5);
+  const afterTwoSeconds = run(start, { pedal: 1 }, 2);
   assert.ok(afterHalfSecond.speed > 0, "Rider should be moving after pedaling");
   assert.ok(
     afterTwoSeconds.speed > afterHalfSecond.speed,
@@ -28,33 +28,44 @@ test("holding the pedal key makes the Rider speed up over time", () => {
 
 test("the Rider moves along the track while pedaling, and stays put when not", () => {
   const start = createRace();
-  assert.equal(run(start, { pedaling: false }, 2).distance, 0);
-  assert.ok(run(start, { pedaling: true }, 2).distance > 0);
+  assert.equal(run(start, { pedal: 0 }, 2).distance, 0);
+  assert.ok(run(start, { pedal: 1 }, 2).distance > 0);
 });
 
 test("the Rider has a top speed, however long the pedaling lasts", () => {
   const start = createRace();
-  const afterTenSeconds = run(start, { pedaling: true }, 10);
-  const afterTwentySeconds = run(start, { pedaling: true }, 20);
+  const afterTenSeconds = run(start, { pedal: 1 }, 10);
+  const afterTwentySeconds = run(start, { pedal: 1 }, 20);
   assert.equal(afterTwentySeconds.speed, afterTenSeconds.speed);
 });
 
 test("letting go of the pedal key slows the Rider down and then stops them", () => {
-  const moving = run(createRace(), { pedaling: true }, 3);
-  const soonAfter = run(moving, { pedaling: false }, 0.3);
+  const moving = run(createRace(), { pedal: 1 }, 3);
+  const soonAfter = run(moving, { pedal: 0 }, 0.3);
   assert.ok(soonAfter.speed < moving.speed, "Rider should slow down");
   assert.ok(soonAfter.speed > 0, "Rider should not stop instantly");
 
-  const later = run(moving, { pedaling: false }, 3);
+  const later = run(moving, { pedal: 0 }, 3);
   assert.equal(later.speed, 0);
 
-  const muchLater = run(later, { pedaling: false }, 3);
+  const muchLater = run(later, { pedal: 0 }, 3);
   assert.equal(muchLater.speed, 0, "speed should never go below zero");
   assert.equal(muchLater.distance, later.distance, "a stopped Rider stays put");
 });
 
 test("stepRace does not change the Race state it was given", () => {
   const start = createRace();
-  stepRace(start, { pedaling: true }, 1);
+  stepRace(start, { pedal: 1 }, 1);
   assert.deepEqual(start, { speed: 0, distance: 0 });
+});
+
+test("pedaling harder makes the Rider go faster: speed follows pedal effort", () => {
+  const start = createRace();
+  const gentle = run(start, { pedal: 0.5 }, 10);
+  const hard = run(start, { pedal: 1 }, 10);
+  assert.ok(gentle.speed > 0);
+  assert.ok(hard.speed > gentle.speed, "harder pedaling should settle at a higher speed");
+  // Easing off from hard to gentle pedaling slows the Rider down to the gentle speed.
+  const easedOff = run(hard, { pedal: 0.5 }, 10);
+  assert.equal(easedOff.speed, gentle.speed);
 });
