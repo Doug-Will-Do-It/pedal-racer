@@ -1,0 +1,21 @@
+# Runs the automated tests on every pull request and on pushes to main.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Node's built-in test runner. There are no packages to install.
+      - run: node --test

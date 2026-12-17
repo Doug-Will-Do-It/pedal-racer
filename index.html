@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Make the page fit the screen on the iPad, and stop pinch-zooming. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <title>Pedal Racer</title>
+    <!-- No tab icon for now; this stops the browser asking for favicon.ico. -->
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- The whole game is drawn on this canvas. -->
+    <canvas id="game" aria-label="Pedal Racer game"></canvas>
+
+    <!-- JavaScript modules need the page to be served by a web server
+         (GitHub Pages, or the small local server in the README). -->
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

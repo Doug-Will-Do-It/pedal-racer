@@ -1,0 +1,10 @@
+{
+  "name": "pedal-racer",
+  "private": true,
+  "type": "module",
+  "description": "Pedal Racer: an Excitebike-style kids' racing game for the Fisher-Price Smart Cycle",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  }
+}
