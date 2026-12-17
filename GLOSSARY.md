@@ -21,7 +21,7 @@ One ride from the start line to the finish line on a track, lasting about one to
 _Avoid_: Level, round, game
 
 **Little Rider mode**:
-The gentler kind of **Race**, with **Ramps** only and nothing to avoid.
+The gentler kind of **Race**, with **Ramps** only and nothing to avoid. The **Rider** keeps moving forward at a medium pace even without pedaling, and pedaling makes the **Rider** go faster.
 _Avoid_: Easy mode, toddler mode
 
 **Big Rider mode**:

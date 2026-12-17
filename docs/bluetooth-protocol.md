@@ -1,6 +1,6 @@
 # Fisher-Price Think & Learn Smart Cycle (DRP30): Bluetooth LE protocol notes
 
-Research date: 2026-12-16. Goal: a free web game in Chrome on a laptop, using Web Bluetooth.
+Research date: 2026-12-16. Goal: a free web game using Web Bluetooth, played on an iPad in the Bluefy browser, with Chrome on a 2020 MacBook Pro as the backup and the development and testing screen.
 
 **Labels used below**
 - **[code]**: confirmed from published source code. Where noted, I also re-ran the crypto myself.
@@ -15,16 +15,14 @@ Research date: 2026-12-16. Goal: a free web game in Chrome on a laptop, using We
    https://github.com/LucienMP/SmartCycleLibrary
    - Protocol write-up: https://github.com/LucienMP/SmartCycleLibrary/blob/main/README.Protocol.md
    - The author says it was "recovered by decompiling the official companion app and checked against HCI captures of that app talking to real hardware".
-   - Local copy: `/workspace/smartcycle-notes/repos/LucienMP_SmartCycleLibrary/`
 2. **The community web app** on the Saulcycle Wix page. The Wix page embeds it in an iframe loaded from
    `https://saulcyclecc-wixsite-com.filesusr.com/html/6e3e7b_cd813a79733efbedd487a99ec0d3da45.html`.
    I found that URL by loading the page in headless Chrome and reading its network log.
    - Its first script comment reads: `/* Fisher-Price Smart Cycle BLE, decoded from Tech City 1.3.8 */`
-   - Local copy: `/workspace/smartcycle-notes/embed.html`
+   - Page that embeds it: https://saulcyclecc.wixsite.com/saulcycle/fisher-price-bike-app
 3. **Adventure Club** web games. Same BLE code as source 2: same UUIDs, same key, same decoder.
    - Repo: https://github.com/daltbrit5/adventure-club (uploaded 2026-11-27)
    - Live: https://daltbrit5.github.io/adventure-club/
-   - Local copy: `/workspace/smartcycle-notes/repos/daltbrit5_adventure-club/`
 4. DC Rainmaker review, 2019-12-13: https://www.dcrainmaker.com/2019/12/fisher-trainer-review.html
 5. Web Bluetooth implementation status: https://github.com/WebBluetoothCG/web-bluetooth/blob/main/implementation-status.md
 
@@ -186,7 +184,7 @@ LEDs are optional and need the write path.
 - The odometer's unit.
 - How often notifications arrive, and whether speed drops to 0 promptly when the rider stops.
 - Whether the error-flag packets actually show up.
-- Whether Chrome on Doug's laptop connects. This depends on the laptop's OS, which Doug hasn't answered yet.
+- Whether Bluefy on the iPad, the main screen, delivers the bike's notifications the same way Chrome does.
 - LED writes from a browser have not been shown by any web source. Both web games only read.
 
 **What Doug could check with nRF Connect on the iPad (optional, mostly confirmatory):**
