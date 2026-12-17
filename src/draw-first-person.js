@@ -14,9 +14,11 @@
 
 import { rect, withPixelGrid, drawHud, PIXEL_HEIGHT } from "./draw.js";
 import {
-  HORIZON_Y, FOCAL, CAMERA_HEIGHT, CAMERA_BEHIND, ROAD_HALF_WIDTH, LANE_WIDTH, laneX, distanceAtRow, project,
+  HORIZON_Y, FOCAL, CAMERA_BEHIND, ROAD_HALF_WIDTH, LANE_WIDTH, distanceAtRow, project,
 } from "./projection.js";
 import { spritesAhead } from "./sprites.js";
+import { cameraFor } from "./camera.js";
+import { isBoosting, isWobbling } from "./race.js";
 
 const COLORS = {
   skyTop: "#3c7cf0",
@@ -47,19 +49,26 @@ const EDGE_WIDTH = 5; // the red-and-white kerb at each side of the road
 
 /**
  * Draw one frame of a Race in first person.
- * view = { race, displayLane, turn, confetti }. displayLane slides smoothly
- * toward race.lane, and the camera follows it sideways. turn is how far the
- * handlebars are turned, -1 to 1 (see handlebars.js).
+ * view = { race, displayLane, rivalDisplayLane, turn, confetti }.
+ * displayLane slides smoothly toward race.lane, and the camera follows it
+ * sideways; rivalDisplayLane does the same for the Computer racer. turn is how
+ * far the handlebars are turned, -1 to 1 (see handlebars.js).
  */
 export function drawFirstPerson(ctx, canvas, view) {
   withPixelGrid(ctx, canvas, (width) => {
     const { race } = view;
-    const camera = { x: laneX(view.displayLane), height: CAMERA_HEIGHT };
+    const camera = cameraFor(race, view.displayLane);
     drawSky(ctx, width);
     drawHills(ctx, width, camera);
     drawRoad(ctx, width, race, camera);
-    for (const sprite of spritesAhead(race)) drawTrackSprite(ctx, width, camera, sprite);
-    drawHandlebars(ctx, width, view.turn ?? 0);
+    for (const sprite of spritesAhead(race, { rivalLane: view.rivalDisplayLane })) {
+      drawTrackSprite(ctx, width, camera, sprite);
+    }
+    if (isBoosting(race)) drawSpeedLines(ctx, width, race.distance);
+    // During a Wobble the handlebars wiggle too, and dizzy stars circle.
+    const wobble = isWobbling(race) ? Math.sin(race.wobbleLeft * 30) * 0.5 : 0;
+    drawHandlebars(ctx, width, Math.max(-1, Math.min(1, (view.turn ?? 0) + wobble)));
+    if (isWobbling(race)) drawDizzyStars(ctx, width, race.wobbleLeft);
     drawHud(ctx, race, view.confetti);
   });
 }
@@ -145,6 +154,23 @@ const HAY_ART = [
   [4, -15, 2, 15, "#8b5a2b"],
 ];
 
+// The Computer racer seen from behind: purple helmet, cyan shirt, dark
+// trousers, on a grey bike with a black back wheel. Colours match the v1 art.
+const RIVAL_ART = [
+  [-3, -12, 6, 12, "#202020"], // back wheel
+  [-2, -10, 4, 2, "#d0d0d0"], // hub
+  [-8, -16, 16, 4, "#d0d0d0"], // bike frame and mudguard
+  [-7, -24, 5, 9, "#212529"], // left leg
+  [2, -24, 5, 9, "#212529"], // right leg
+  [-8, -36, 16, 13, "#00b4d8"], // back of the shirt
+  [-11, -35, 3, 6, "#00b4d8"], // arms reaching for the bars
+  [8, -35, 3, 6, "#00b4d8"],
+  [-6, -44, 12, 9, "#7b2cbf"], // helmet
+  [-6, -38, 12, 2, "#5a1f8f"], // helmet rim
+  [-14, -32, 4, 2, "#202020"], // grips
+  [10, -32, 4, 2, "#202020"],
+];
+
 // The finish banner: two poles and a checked flag high over the road.
 const BANNER_ART = [[-60, -52, 3, 52, "#e0e0e0"], [57, -52, 3, 52, "#e0e0e0"]];
 for (let row = 0; row < 2; row++) {
@@ -163,6 +189,12 @@ function drawTrackSprite(ctx, width, camera, sprite) {
       return drawSprite(ctx, width, camera, sprite, TREE_ART);
     case "hay":
       return drawSprite(ctx, width, camera, sprite, HAY_ART);
+    case "rival":
+      // A shadow on the road under it while it's in the air.
+      if (sprite.lift > 0) {
+        drawGroundShape(ctx, width, camera, { ...sprite, ahead: sprite.ahead - 6 }, 12, () => ({ half: 9, height: 0, color: "rgba(0,0,0,0.25)" }));
+      }
+      return drawSprite(ctx, width, camera, sprite, RIVAL_ART);
     case "puddle":
       // A flat oval of water lying on the road, lighter in the middle. Its
       // middle is at the Obstacle's distance, which is where the hit counts.
@@ -207,7 +239,8 @@ function drawGroundShape(ctx, width, camera, sprite, length, shapeAt) {
       if (shape.checks) {
         const square = (ROAD_HALF_WIDTH * 2) / 12;
         for (let c = 0; c < 12; c++) {
-          const color = (c + i) % 2 === 0 ? "#ffffff" : "#202020";
+          // Two rows of checks along the strip's length.
+          const color = (c + (t > 0.5 ? 1 : 0)) % 2 === 0 ? "#ffffff" : "#202020";
           rect(ctx, left + c * square * spot.scale, y, Math.ceil(square * spot.scale), lastY - y, color);
         }
       } else if (half > 0.3) {
@@ -224,12 +257,39 @@ function drawGroundShape(ctx, width, camera, sprite, length, shapeAt) {
  * shrink to a few pixels, and every part stays at least one pixel big.
  */
 function drawSprite(ctx, width, camera, sprite, art) {
-  const spot = project(sprite.ahead, sprite.side, camera);
+  // A sprite in the air (lift) is drawn as if the camera were that much lower.
+  const spot = project(sprite.ahead, sprite.side, { x: camera.x, height: camera.height - (sprite.lift ?? 0) });
   if (!spot) return;
   const s = spot.scale;
   const baseX = width / 2 + spot.x;
   for (const [x, y, w, h, color] of art) {
     rect(ctx, baseX + x * s, spot.y + y * s, Math.max(1, Math.ceil(w * s)), Math.max(1, Math.ceil(h * s)), color);
+  }
+}
+
+// White streaks rushing past both edges of the view during a Boost.
+function drawSpeedLines(ctx, width, distance) {
+  for (let i = 0; i < 8; i++) {
+    // Each streak slides outward and down, and starts again, as the Rider moves.
+    const t = ((distance / 60 + i * 0.37) % 1 + 1) % 1;
+    const y = HORIZON_Y + 10 + ((i * 23) % 70) + t * 20;
+    const length = 6 + t * 18;
+    const inset = 4 + ((i * 13) % 20) - t * 10;
+    const x = i % 2 === 0 ? inset : width - inset - length;
+    rect(ctx, x, y, length, 1, "rgba(255,255,255,0.85)");
+  }
+}
+
+// Little yellow stars circling above the handlebars during a Wobble.
+function drawDizzyStars(ctx, width, time) {
+  const middle = width / 2;
+  const y = PIXEL_HEIGHT - 44;
+  for (let i = 0; i < 3; i++) {
+    const angle = time * 8 + (i * Math.PI * 2) / 3;
+    const sx = middle + Math.cos(angle) * 18;
+    const sy = y + Math.sin(angle) * 5;
+    rect(ctx, sx - 2, sy, 5, 1, "#ffd23f");
+    rect(ctx, sx, sy - 2, 1, 5, "#ffd23f");
   }
 }
 
