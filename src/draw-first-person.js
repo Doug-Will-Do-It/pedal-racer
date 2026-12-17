@@ -6,14 +6,16 @@
 //   1. sky and clouds
 //   2. hills on the horizon
 //   3. grass and the dirt road, drawn one screen row at a time
-//   4. the handlebars and front of the Bike
-//   5. the speed bar and confetti
+//   4. trees beside the road, far to near, growing as they get closer
+//   5. the handlebars and front of the Bike, turning with the steering
+//   6. the speed bar and confetti
 // See projection.js for the maths.
 
 import { rect, withPixelGrid, drawHud, PIXEL_HEIGHT } from "./draw.js";
 import {
-  HORIZON_Y, FOCAL, CAMERA_HEIGHT, CAMERA_BEHIND, ROAD_HALF_WIDTH, LANE_WIDTH, laneX, distanceAtRow,
+  HORIZON_Y, FOCAL, CAMERA_HEIGHT, CAMERA_BEHIND, ROAD_HALF_WIDTH, LANE_WIDTH, laneX, distanceAtRow, project,
 } from "./projection.js";
+import { treesAhead } from "./scenery.js";
 
 const COLORS = {
   skyTop: "#3c7cf0",
@@ -44,17 +46,19 @@ const EDGE_WIDTH = 5; // the red-and-white kerb at each side of the road
 
 /**
  * Draw one frame of a Race in first person.
- * view = { race, displayLane, confetti }. displayLane slides smoothly toward
- * race.lane, and the camera follows it sideways.
+ * view = { race, displayLane, turn, confetti }. displayLane slides smoothly
+ * toward race.lane, and the camera follows it sideways. turn is how far the
+ * handlebars are turned, -1 to 1 (see handlebars.js).
  */
 export function drawFirstPerson(ctx, canvas, view) {
   withPixelGrid(ctx, canvas, (width) => {
     const { race } = view;
     const camera = { x: laneX(view.displayLane), height: CAMERA_HEIGHT };
     drawSky(ctx, width);
-    drawHills(ctx, width);
+    drawHills(ctx, width, camera);
     drawRoad(ctx, width, race, camera);
-    drawHandlebars(ctx, width);
+    for (const tree of treesAhead(race.distance)) drawSprite(ctx, width, camera, tree, TREE_ART);
+    drawHandlebars(ctx, width, view.turn ?? 0);
     drawHud(ctx, race, view.confetti);
   });
 }
@@ -71,10 +75,11 @@ function drawSky(ctx, width) {
   }
 }
 
-// Two rows of rounded, stepped hills sitting on the horizon.
-function drawHills(ctx, width) {
-  drawHillRow(ctx, width, 0, 22, 70, COLORS.hillFar);
-  drawHillRow(ctx, width, 35, 14, 50, COLORS.hillNear);
+// Two rows of rounded, stepped hills sitting on the horizon. They drift a
+// little when the camera moves sideways; the nearer row drifts more.
+function drawHills(ctx, width, camera) {
+  drawHillRow(ctx, width, 1000 - camera.x * 0.15, 22, 70, COLORS.hillFar);
+  drawHillRow(ctx, width, 1035 - camera.x * 0.3, 14, 50, COLORS.hillNear);
 }
 
 function drawHillRow(ctx, width, shift, height, spacing, color) {
@@ -117,27 +122,59 @@ function drawRoad(ctx, width, race, camera) {
   }
 }
 
+// A tree, in track units, standing on the ground at (0, 0). Each part is
+// [left, top, width, height, colour]; up is negative.
+const TREE_ART = [
+  [-3, -14, 6, 14, "#7a4a22"],
+  [-14, -30, 28, 18, "#2d8a3a"],
+  [-11, -40, 22, 12, "#3cb44b"],
+  [-6, -48, 12, 10, "#4cc45b"],
+  [-12, -26, 6, 4, "#25752f"],
+];
+
+/**
+ * Draw a sprite (a list of rectangles in track units) standing on the road
+ * at sprite.ahead and sprite.side, scaled for its distance. Far-away sprites
+ * shrink to a few pixels, and every part stays at least one pixel big.
+ */
+function drawSprite(ctx, width, camera, sprite, art) {
+  const spot = project(sprite.ahead, sprite.side, camera);
+  if (!spot) return;
+  const s = spot.scale;
+  const baseX = width / 2 + spot.x;
+  for (const [x, y, w, h, color] of art) {
+    rect(ctx, baseX + x * s, spot.y + y * s, Math.max(1, Math.ceil(w * s)), Math.max(1, Math.ceil(h * s)), color);
+  }
+}
+
 // The handlebars and the top of the front wheel, at the bottom of the view.
-function drawHandlebars(ctx, width) {
+// turn goes from -1 (full left) to 1 (full right). Turning right brings the
+// right grip back toward the Rider (lower on screen) and pushes the left grip
+// away (higher), and the front wheel swings a little to that side.
+function drawHandlebars(ctx, width, turn) {
   const middle = Math.round(width / 2);
   const barY = PIXEL_HEIGHT - 22;
+  const swing = Math.round(turn * 5);
   // Front wheel and mudguard.
-  rect(ctx, middle - 9, PIXEL_HEIGHT - 10, 18, 10, COLORS.tyre);
-  rect(ctx, middle - 11, PIXEL_HEIGHT - 14, 22, 6, COLORS.fender);
-  rect(ctx, middle - 11, PIXEL_HEIGHT - 9, 22, 2, COLORS.fenderDark);
+  rect(ctx, middle - 9 + swing, PIXEL_HEIGHT - 10, 18, 10, COLORS.tyre);
+  rect(ctx, middle - 11 + swing, PIXEL_HEIGHT - 14, 22, 6, COLORS.fender);
+  rect(ctx, middle - 11 + swing, PIXEL_HEIGHT - 9, 22, 2, COLORS.fenderDark);
   // The stem up to the bars.
   rect(ctx, middle - 3, barY, 6, PIXEL_HEIGHT - 14 - barY, COLORS.barDark);
-  // The bar, rising a little toward each end, and the grips.
+  // The bar in 12-pixel pieces, rising a little toward each end and tilting
+  // with the turn, then a grip at each end.
+  const tilt = turn * 8; // how many pixels lower the right end sits than the left
   for (const dir of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
       const x = dir < 0 ? middle - 12 - i * 12 : middle + i * 12;
-      rect(ctx, x, barY - Math.floor(i / 2), 12, 4, COLORS.bar);
-      rect(ctx, x, barY + 3 - Math.floor(i / 2), 12, 1, COLORS.barDark);
+      const y = barY - Math.floor(i / 2) + Math.round((dir * (i + 0.5) * tilt) / 5);
+      rect(ctx, x, y, 12, 4, COLORS.bar);
+      rect(ctx, x, y + 3, 12, 1, COLORS.barDark);
     }
-    const gripX = dir < 0 ? middle - 12 - 5 * 12 - 4 : middle + 5 * 12;
-    rect(ctx, gripX, barY - 4, 16, 7, COLORS.grip);
+    const gripX = dir < 0 ? middle - 76 : middle + 60;
+    rect(ctx, gripX, barY - 4 + Math.round(dir * tilt * 1.1), 16, 7, COLORS.grip);
   }
-  // A small round number plate in the middle.
+  // A small number plate in the middle.
   rect(ctx, middle - 7, barY - 9, 14, 9, "#ffd23f");
   rect(ctx, middle - 1, barY - 7, 2, 5, "#202020");
 }

@@ -12,6 +12,7 @@ import { greenButtonPressed } from "./bike-buttons.js";
 import { createSteering, readSteering } from "./steering.js";
 import { drawModePicture, gridWidth, PIXEL_HEIGHT } from "./draw.js";
 import { drawFirstPerson } from "./draw-first-person.js";
+import { handlebarTurn } from "./handlebars.js";
 import * as flowRules from "./game-flow.js";
 import { createConfetti, stepConfetti } from "./confetti.js";
 import { unlockAudio, getAudio, playCheer } from "./sounds.js";
@@ -335,7 +336,11 @@ function loop(now) {
 
   // Paused (waiting for Reconnect) counts as not racing, so the engine goes quiet.
   if (engine) engine.update(race.speed, isPlaying() && !race.paused && !race.finished);
-  drawFirstPerson(ctx, canvas, { race, displayLane, rivalDisplayLane, confetti });
+  const turn = handlebarTurn({
+    bikeSteering: bike && bikeInputs ? bikeInputs.steering : null,
+    laneSlide: race.lane - displayLane,
+  });
+  drawFirstPerson(ctx, canvas, { race, displayLane, rivalDisplayLane, turn, confetti });
   requestAnimationFrame(loop);
 }
 
