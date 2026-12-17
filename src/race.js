@@ -15,6 +15,8 @@
 //   boostLeft - seconds of Boost left (0 when not boosting)
 //   wobbleLeft - seconds of Wobble left after hitting an Obstacle (0 when not wobbling)
 //   nextObstacle - index of the next Obstacle ahead of the Rider
+//   rival    - the Computer racer in Big Rider mode (null in Little Rider mode):
+//              { distance, speed, lane, jump, nextRamp }
 //   nextRamp - index of the next Ramp ahead of the Rider
 //   paused   - true while the Race is on hold (for example, the Bike disconnected)
 //   finished - true once the Rider reaches the end of the track
@@ -45,6 +47,18 @@ export const WOBBLE_SECONDS = 1;
 const WOBBLE_HIT_SPEED = 0.4;
 const WOBBLE_SPEED_LIMIT = 0.5;
 
+// The Computer racer is friendly. It cruises at RIVAL_SPEED, but if it gets
+// more than RIVAL_WAIT_GAP ahead it slows to just under the Rider's speed (so
+// it waits for a Rider who stops), and if the Rider gets well ahead it speeds
+// up a little to keep the race close. It steers around Obstacles it sees
+// within RIVAL_LOOK_AHEAD. It never touches the Rider.
+const RIVAL_SPEED = 230;
+const RIVAL_CATCH_UP_SPEED = 285;
+const RIVAL_WAIT_GAP = 140; // close enough to stay on screen
+const RIVAL_EASE_GAP = 40; // starts easing off once this far ahead
+const RIVAL_CATCH_UP_GAP = 300;
+const RIVAL_LOOK_AHEAD = 160;
+
 // A track that never ends and has nothing on it (handy for tests).
 const OPEN_TRACK = { length: Infinity, ramps: [], obstacles: [] };
 
@@ -61,6 +75,7 @@ export function createRace(mode = "big", track = OPEN_TRACK) {
     wobbleLeft: 0,
     nextRamp: 0,
     nextObstacle: 0,
+    rival: mode === "big" ? { distance: 0, speed: 0, lane: 0, jump: null, nextRamp: 0 } : null,
     paused: false,
     finished: false,
   };
@@ -91,6 +106,65 @@ export function jumpHeight(race) {
   if (!race.jump) return 0;
   const progress = race.jump.elapsed / JUMP_SECONDS; // 0 at take-off, 1 at landing
   return Math.sin(Math.PI * progress) * JUMP_HEIGHT;
+}
+
+// Carry on a jump, landing when it's over; start one if a Ramp was passed.
+// Returns { jump, nextRamp }. Ramps cover every Lane.
+function updateJump(jump, nextRamp, ramps, distance, dt) {
+  let next = jump ? { elapsed: jump.elapsed + dt } : null;
+  if (next && next.elapsed >= JUMP_SECONDS) next = null;
+  let index = nextRamp;
+  while (index < ramps.length && ramps[index].distance <= distance) {
+    if (!next) next = { elapsed: 0 };
+    index += 1;
+  }
+  return { jump: next, nextRamp: index };
+}
+
+// Move speed toward target at the given rate, never overshooting.
+function approach(speed, target, rate, dt) {
+  if (speed < target) return Math.min(speed + rate * dt, target);
+  return Math.max(speed - COAST_DECELERATION * dt, target);
+}
+
+// True if an Obstacle sits in this Lane just ahead of this distance.
+function obstacleAhead(obstacles, lane, distance) {
+  return obstacles.some(
+    (o) => o.lane === lane && o.distance > distance - 20 && o.distance < distance + RIVAL_LOOK_AHEAD,
+  );
+}
+
+// Move the Computer racer forward one step.
+function stepRival(rival, rider, track, dt) {
+  const gap = rival.distance - rider.distance;
+  let target = RIVAL_SPEED;
+  if (gap > RIVAL_EASE_GAP) {
+    // Blend from cruising down to "just under the Rider" as the gap grows.
+    const waitSpeed = Math.min(RIVAL_SPEED, rider.speed * 0.9);
+    const ease = Math.min(1, (gap - RIVAL_EASE_GAP) / (RIVAL_WAIT_GAP - RIVAL_EASE_GAP));
+    target = RIVAL_SPEED + (waitSpeed - RIVAL_SPEED) * ease;
+  } else if (gap < -RIVAL_CATCH_UP_GAP) {
+    target = RIVAL_CATCH_UP_SPEED;
+  }
+
+  // Unlike the Rider, the Computer racer can brake hard, so it stops in view.
+  const speed = rival.speed < target
+    ? Math.min(rival.speed + PEDAL_ACCELERATION * dt, target)
+    : Math.max(rival.speed - 2 * COAST_DECELERATION * dt, target);
+  const distance = Math.min(rival.distance + speed * dt, track.length);
+  const { jump, nextRamp } = updateJump(rival.jump, rival.nextRamp, track.ramps, distance, dt);
+
+  // Steer to a free Lane if an Obstacle is coming up in this one.
+  let lane = rival.lane;
+  const obstacles = track.obstacles ?? [];
+  if (obstacleAhead(obstacles, lane, distance)) {
+    const free = [1, 0, 2].filter((l) => !obstacleAhead(obstacles, l, distance));
+    if (free.length > 0) {
+      free.sort((a, b) => Math.abs(a - lane) - Math.abs(b - lane));
+      lane = free[0];
+    }
+  }
+  return { distance, speed, lane, jump, nextRamp };
 }
 
 // The speed the Rider is heading for, given how hard they pedal (0 to 1).
@@ -128,30 +202,15 @@ export function stepRace(race, input, dt) {
   if (wobbleLeft > 0) targetSpeed *= WOBBLE_SPEED_LIMIT;
 
   // Speed up or slow down smoothly toward that speed, never overshooting it.
-  let speed = race.speed;
-  if (speed < targetSpeed) {
-    const acceleration = boosting ? BOOST_ACCELERATION : PEDAL_ACCELERATION;
-    speed = Math.min(speed + acceleration * dt, targetSpeed);
-  } else {
-    speed = Math.max(speed - COAST_DECELERATION * dt, targetSpeed);
-  }
+  let speed = approach(race.speed, targetSpeed, boosting ? BOOST_ACCELERATION : PEDAL_ACCELERATION, dt);
   let distance = race.distance + speed * dt;
 
   // Move one Lane, but never off the edge of the track.
   const wanted = race.lane + (input.laneChange ?? 0);
   const lane = Math.min(Math.max(wanted, 0), LANE_COUNT - 1);
 
-  // Jumps: carry on an existing jump, landing when it's over.
-  let jump = race.jump ? { elapsed: race.jump.elapsed + dt } : null;
-  if (jump && jump.elapsed >= JUMP_SECONDS) jump = null;
-
-  // Ramps cover every Lane. Passing one while on the ground launches a jump.
-  let nextRamp = race.nextRamp;
-  const ramps = race.track.ramps;
-  while (nextRamp < ramps.length && ramps[nextRamp].distance <= distance) {
-    if (!jump) jump = { elapsed: 0 };
-    nextRamp += 1;
-  }
+  // Jumps: passing a Ramp while on the ground launches one.
+  let { jump, nextRamp } = updateJump(race.jump, race.nextRamp, race.track.ramps, distance, dt);
 
   // Obstacles: passing one in the Rider's Lane while on the ground causes a
   // Wobble. Jumping over it is fine. Each Obstacle is only checked once.
@@ -175,8 +234,11 @@ export function stepRace(race, input, dt) {
     finished = true;
   }
 
+  const rival = race.rival ? stepRival(race.rival, { distance, speed }, race.track, dt) : null;
+
   return {
     ...race,
+    rival,
     speed,
     distance,
     lane,
