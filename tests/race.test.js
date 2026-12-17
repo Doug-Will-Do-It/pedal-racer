@@ -56,7 +56,7 @@ test("letting go of the pedal key slows the Rider down and then stops them", () 
 test("stepRace does not change the Race state it was given", () => {
   const start = createRace();
   stepRace(start, { pedal: 1 }, 1);
-  assert.deepEqual(start, { speed: 0, distance: 0 });
+  assert.deepEqual(start, createRace());
 });
 
 test("pedaling harder makes the Rider go faster: speed follows pedal effort", () => {
@@ -68,4 +68,25 @@ test("pedaling harder makes the Rider go faster: speed follows pedal effort", ()
   // Easing off from hard to gentle pedaling slows the Rider down to the gentle speed.
   const easedOff = run(hard, { pedal: 0.5 }, 10);
   assert.equal(easedOff.speed, gentle.speed);
+});
+
+test("a Race starts in the middle of three Lanes", () => {
+  assert.equal(createRace().lane, 1);
+});
+
+test("a lane change moves the Rider one Lane at a time", () => {
+  let race = createRace();
+  race = stepRace(race, { pedal: 0, laneChange: 1 }, 1 / 60);
+  assert.equal(race.lane, 2);
+  race = stepRace(race, { pedal: 0, laneChange: -1 }, 1 / 60);
+  race = stepRace(race, { pedal: 0, laneChange: -1 }, 1 / 60);
+  assert.equal(race.lane, 0);
+});
+
+test("the Rider never leaves the top or bottom Lane", () => {
+  let race = createRace();
+  for (let i = 0; i < 5; i++) race = stepRace(race, { pedal: 0, laneChange: 1 }, 1 / 60);
+  assert.equal(race.lane, 2);
+  for (let i = 0; i < 5; i++) race = stepRace(race, { pedal: 0, laneChange: -1 }, 1 / 60);
+  assert.equal(race.lane, 0);
 });
