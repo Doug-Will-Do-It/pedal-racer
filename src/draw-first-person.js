@@ -6,7 +6,8 @@
 //   1. sky and clouds
 //   2. hills on the horizon
 //   3. grass and the dirt road, drawn one screen row at a time
-//   4. trees beside the road, far to near, growing as they get closer
+//   4. sprites (trees, Ramps, puddles, hay bales, the finish line), far to
+//      near, growing as they get closer
 //   5. the handlebars and front of the Bike, turning with the steering
 //   6. the speed bar and confetti
 // See projection.js for the maths.
@@ -15,7 +16,7 @@ import { rect, withPixelGrid, drawHud, PIXEL_HEIGHT } from "./draw.js";
 import {
   HORIZON_Y, FOCAL, CAMERA_HEIGHT, CAMERA_BEHIND, ROAD_HALF_WIDTH, LANE_WIDTH, laneX, distanceAtRow, project,
 } from "./projection.js";
-import { treesAhead } from "./scenery.js";
+import { spritesAhead } from "./sprites.js";
 
 const COLORS = {
   skyTop: "#3c7cf0",
@@ -57,7 +58,7 @@ export function drawFirstPerson(ctx, canvas, view) {
     drawSky(ctx, width);
     drawHills(ctx, width, camera);
     drawRoad(ctx, width, race, camera);
-    for (const tree of treesAhead(race.distance)) drawSprite(ctx, width, camera, tree, TREE_ART);
+    for (const sprite of spritesAhead(race)) drawTrackSprite(ctx, width, camera, sprite);
     drawHandlebars(ctx, width, view.turn ?? 0);
     drawHud(ctx, race, view.confetti);
   });
@@ -133,6 +134,89 @@ const TREE_ART = [
   [-6, -48, 12, 10, "#4cc45b"],
   [-12, -26, 6, 4, "#25752f"],
 ];
+
+// A hay bale, in track units, standing on the ground at (0, 0).
+const HAY_ART = [
+  [-13, -15, 26, 15, "#e9c46a"],
+  [-13, -15, 26, 2, "#f4d98a"],
+  [-13, -9, 26, 1, "#c9a24a"],
+  [-13, -5, 26, 1, "#c9a24a"],
+  [-6, -15, 2, 15, "#8b5a2b"],
+  [4, -15, 2, 15, "#8b5a2b"],
+];
+
+// The finish banner: two poles and a checked flag high over the road.
+const BANNER_ART = [[-60, -52, 3, 52, "#e0e0e0"], [57, -52, 3, 52, "#e0e0e0"]];
+for (let row = 0; row < 2; row++) {
+  for (let col = 0; col < 13; col++) {
+    BANNER_ART.push([-57 + col * 9, -52 + row * 5, 9, 5, (row + col) % 2 === 0 ? "#ffffff" : "#202020"]);
+  }
+}
+
+const RAMP_LENGTH = 40; // how far the Ramp's slope runs, in track units
+const RAMP_HEIGHT = 12; // how high its far lip is
+
+// Draw one sprite from spritesAhead(), picking how by its kind.
+function drawTrackSprite(ctx, width, camera, sprite) {
+  switch (sprite.kind) {
+    case "tree":
+      return drawSprite(ctx, width, camera, sprite, TREE_ART);
+    case "hay":
+      return drawSprite(ctx, width, camera, sprite, HAY_ART);
+    case "puddle":
+      // A flat oval of water lying on the road, lighter in the middle. Its
+      // middle is at the Obstacle's distance, which is where the hit counts.
+      return drawGroundShape(ctx, width, camera, { ...sprite, ahead: sprite.ahead - 15 }, 30, (t) => {
+        const half = 17 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2));
+        return { half, height: 0, color: t > 0.35 && t < 0.6 ? "#6fb7ff" : "#3a86d8" };
+      });
+    case "ramp":
+      // A wooden slope across the whole road, rising away from the Rider.
+      return drawGroundShape(ctx, width, camera, sprite, RAMP_LENGTH, (t, i) => ({
+        half: ROAD_HALF_WIDTH,
+        height: RAMP_HEIGHT * t,
+        color: i % 2 === 0 ? "#a8723c" : "#8b5a2b",
+      }));
+    case "finish":
+      drawGroundShape(ctx, width, camera, sprite, 8, () => ({ half: ROAD_HALF_WIDTH, height: 0, checks: true }));
+      return drawSprite(ctx, width, camera, sprite, BANNER_ART);
+  }
+}
+
+/**
+ * Draw something lying on (or rising from) the road, from sprite.ahead to
+ * sprite.ahead + length, as a stack of strips. shapeAt(t, i) says, for each
+ * strip (t from 0 at the near edge to 1 at the far edge), how wide it is,
+ * how high above the road, and its colour (or checks: true for a checked
+ * black-and-white strip).
+ */
+function drawGroundShape(ctx, width, camera, sprite, length, shapeAt) {
+  const STRIPS = 10;
+  const middle = width / 2;
+  let lastY = null;
+  for (let i = 0; i <= STRIPS; i++) {
+    const t = i / STRIPS;
+    const ahead = sprite.ahead + length * t;
+    const shape = shapeAt(t, i);
+    const spot = project(ahead, sprite.side, { x: camera.x, height: camera.height - shape.height });
+    if (!spot) continue;
+    const y = Math.round(spot.y);
+    if (lastY !== null && lastY > y) {
+      const half = shape.half * spot.scale;
+      const left = middle + spot.x - half;
+      if (shape.checks) {
+        const square = (ROAD_HALF_WIDTH * 2) / 12;
+        for (let c = 0; c < 12; c++) {
+          const color = (c + i) % 2 === 0 ? "#ffffff" : "#202020";
+          rect(ctx, left + c * square * spot.scale, y, Math.ceil(square * spot.scale), lastY - y, color);
+        }
+      } else if (half > 0.3) {
+        rect(ctx, left, y, Math.max(1, Math.ceil(half * 2)), lastY - y, shape.color);
+      }
+    }
+    lastY = y;
+  }
+}
 
 /**
  * Draw a sprite (a list of rectangles in track units) standing on the road
