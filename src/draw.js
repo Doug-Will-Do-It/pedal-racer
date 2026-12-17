@@ -5,7 +5,7 @@
 // the pixels stay crisp squares. All art here is original, made from plain
 // rectangles. One track unit is one pixel on the grid.
 
-import { TOP_SPEED, LANE_COUNT, jumpHeight } from "./race.js";
+import { TOP_SPEED, LANE_COUNT, jumpHeight, isBoosting } from "./race.js";
 
 export const PIXEL_HEIGHT = 180;
 const MIN_WIDTH = 240;
@@ -133,6 +133,16 @@ export function drawRider(ctx, x, groundY, distance, moving, colors = {}) {
   rect(ctx, x + 17, y - 35, 4, 2, c.helmet);
 }
 
+// Orange and yellow streaks flickering behind the Rider during a Boost.
+function drawBoostStreaks(ctx, x, groundY, distance) {
+  const flicker = Math.floor(distance / 8) % 2;
+  const colors = ["#ff7b00", "#ffd23f", "#ff7b00"];
+  colors.forEach((color, i) => {
+    const length = 14 + ((i + flicker) % 2) * 8;
+    rect(ctx, x - length - 2, groundY - 30 + i * 9, length, 3, color);
+  });
+}
+
 /** A wooden Ramp in one Lane, with its high lip at x. */
 export function drawRamp(ctx, x, groundY) {
   ctx.fillStyle = COLORS.wood;
@@ -196,11 +206,14 @@ export function drawRace(ctx, canvas, view) {
   const groundY = groundYForLane(view.displayLane);
   const lift = jumpHeight(race);
   if (lift > 0) rect(ctx, RIDER_X + 2, groundY - 1, 30, 3, COLORS.shadow);
+  if (isBoosting(race)) drawBoostStreaks(ctx, RIDER_X, groundY - lift, race.distance);
   drawRider(ctx, RIDER_X, groundY - lift, race.distance, race.speed > 0 && lift === 0);
 
-  // A simple speed bar in the top-left corner (no reading needed).
+  // A simple speed bar in the top-left corner (no reading needed). It turns
+  // orange during a Boost.
   rect(ctx, 8, 8, 64, 8, "#202020");
-  rect(ctx, 10, 10, Math.round(60 * (race.speed / TOP_SPEED)), 4, "#ffd23f");
+  const fill = Math.min(race.speed / TOP_SPEED, 1);
+  rect(ctx, 10, 10, Math.round(60 * fill), 4, isBoosting(race) ? "#ff7b00" : "#ffd23f");
   ctx.restore();
 }
 

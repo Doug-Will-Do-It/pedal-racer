@@ -3,12 +3,14 @@
 //   Up arrow     - pedal (hold it down)
 //   Left arrow   - steer left: move one Lane toward the back of the track
 //   Right arrow  - steer right: move one Lane toward the front of the track
+//   Spacebar     - Boost
 //
 // This file only tracks keys. Turning them into game actions happens in main.js.
 
 export const PEDAL_KEYS = ["ArrowUp"];
 export const STEER_LEFT_KEY = "ArrowLeft";
 export const STEER_RIGHT_KEY = "ArrowRight";
+export const BOOST_KEY = " ";
 
 /** Keeps track of which keys are held down, and which were just pressed. */
 export function createKeyboard() {

@@ -7,7 +7,8 @@
 //   4. draws the new Race.
 
 import { createRace, stepRace, pauseRace, resumeRace } from "./race.js";
-import { createKeyboard, PEDAL_KEYS, STEER_LEFT_KEY, STEER_RIGHT_KEY } from "./keyboard.js";
+import { createKeyboard, PEDAL_KEYS, STEER_LEFT_KEY, STEER_RIGHT_KEY, BOOST_KEY } from "./keyboard.js";
+import { greenButtonPressed } from "./bike-buttons.js";
 import { createSteering, readSteering } from "./steering.js";
 import { drawRace, drawModePicture } from "./draw.js";
 import { buildTrack } from "./tracks.js";
@@ -44,6 +45,7 @@ let smoother = createSmoother();
 let bikeInputs = null; // the last good inputs from the Bike
 let steering = createSteering();
 let bikeLaneChanges = 0; // lane changes from the handlebars since the last frame
+let bikeBoostPressed = false; // the green button went down since the last frame
 
 const nowSeconds = () => performance.now() / 1000;
 
@@ -52,6 +54,7 @@ function handleBikePacket(bytes) {
   const packet = decodeBikePacket(bytes);
   // Drop broken packets and error packets: keep the last good inputs.
   if (!packet || packet.error) return;
+  if (greenButtonPressed(bikeInputs, packet.inputs)) bikeBoostPressed = true;
   bikeInputs = packet.inputs;
   smoother = addReading(smoother, packet.inputs, nowSeconds());
   const steered = readSteering(steering, packet.inputs.steering);
@@ -67,6 +70,7 @@ function handleBikeDisconnect() {
   smoother = createSmoother();
   steering = createSteering();
   bikeLaneChanges = 0;
+  bikeBoostPressed = false;
   // In the middle of a Race: pause and show the big Reconnect button.
   if (playing) {
     race = pauseRace(race);
@@ -175,16 +179,19 @@ function pedalEffort() {
   return Math.max(keyboardEffort, bikeEffort);
 }
 
-// Lane changes asked for since the last frame, from the keyboard and the Bike.
-function laneChange() {
+// Lane changes and Boost presses since the last frame, from the keyboard and the Bike.
+function takePresses() {
   let change = bikeLaneChanges;
+  let boost = bikeBoostPressed;
   bikeLaneChanges = 0;
+  bikeBoostPressed = false;
   for (const key of keyboard.takePresses()) {
     if (key === STEER_LEFT_KEY) change -= 1;
     if (key === STEER_RIGHT_KEY) change += 1;
+    if (key === BOOST_KEY) boost = true;
   }
   // One Lane per frame at most; extra presses in the same frame are dropped.
-  return Math.sign(change);
+  return { laneChange: Math.sign(change), boost };
 }
 
 // --- Screen size and the game loop -------------------------------------------
@@ -207,9 +214,9 @@ function loop(now) {
   lastTime = now;
 
   if (playing) {
-    race = stepRace(race, { pedal: pedalEffort(), laneChange: laneChange() }, dt);
+    race = stepRace(race, { pedal: pedalEffort(), ...takePresses() }, dt);
   } else {
-    keyboard.takePresses(); // ignore keys pressed on the start screen
+    takePresses(); // ignore presses made on the other screens
   }
   // Slide the drawn Lane toward the real one, so lane changes look smooth.
   displayLane += (race.lane - displayLane) * Math.min(1, dt * 12);

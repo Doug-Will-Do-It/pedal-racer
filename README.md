@@ -17,6 +17,7 @@ Keyboard controls (for testing on the Mac):
 
 - **Up arrow**: pedal (hold it down)
 - **Left / right arrow**: steer one Lane left (toward the back) or right (toward the front)
+- **Spacebar**: Boost (on the Bike, the green button)
 
 ## Run it on your Mac
 
