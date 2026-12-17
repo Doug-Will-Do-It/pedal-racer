@@ -5,9 +5,14 @@
 //   Right arrow  - steer right: move one Lane toward the front of the track
 //   Spacebar     - Boost
 //
+// The on-screen touch buttons (touch-controls.js) feed into this too: steering
+// and Boost taps act like key presses, and the touch pedal is its own "key",
+// TOUCH_PEDAL_KEY, so it never gets mixed up with the real Up arrow.
+//
 // This file only tracks keys. Turning them into game actions happens in main.js.
 
-export const PEDAL_KEYS = ["ArrowUp"];
+export const TOUCH_PEDAL_KEY = "TouchPedal";
+export const PEDAL_KEYS = ["ArrowUp", TOUCH_PEDAL_KEY];
 export const STEER_LEFT_KEY = "ArrowLeft";
 export const STEER_RIGHT_KEY = "ArrowRight";
 export const BOOST_KEY = " ";

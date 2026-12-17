@@ -17,6 +17,34 @@
     <!-- The whole game is drawn on this canvas. -->
     <canvas id="game" aria-label="Pedal Racer game"></canvas>
 
+    <!-- Big touch buttons for playing on the iPad without the Bike. Shown only
+         during a Race, on a touch screen, when the Bike isn't connected. -->
+    <div id="touch-controls" class="touch-controls" hidden>
+      <div class="touch-column">
+        <button id="touch-steer-up" class="touch-button" aria-label="Steer up a lane">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8 L42 36 H6 Z" fill="currentColor" /></svg>
+        </button>
+        <button id="touch-steer-down" class="touch-button" aria-label="Steer down a lane">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40 L42 12 H6 Z" fill="currentColor" /></svg>
+        </button>
+      </div>
+      <div class="touch-column">
+        <button id="touch-boost" class="touch-button boost" aria-label="Boost">
+          <!-- Original lightning bolt -->
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M28 4 L10 28 H22 L18 44 L38 18 H26 Z" fill="currentColor" /></svg>
+        </button>
+        <button id="touch-pedal" class="touch-button pedal" aria-label="Pedal (hold)">
+          <!-- Original pedal-and-crank picture -->
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="5" />
+            <path d="M24 24 L35 13" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
+            <rect x="30" y="8" width="14" height="7" rx="2" fill="currentColor" />
+            <circle cx="24" cy="24" r="4" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
     <!-- Start screen: a grown-up connects the Bike, or plays with the keyboard. -->
     <div id="start-screen" class="overlay">
       <h1 class="title">Pedal Racer</h1>
