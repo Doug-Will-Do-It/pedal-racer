@@ -1,6 +1,6 @@
 # Pedal Racer
 
-Pedal Racer is a side-scrolling motocross racing game for little kids, in the spirit of Nintendo's Excitebike, made for the Fisher-Price Think & Learn Smart Cycle bike. A kid pedals to go faster, steers between lanes, jumps ramps and presses the green button for a boost.
+Pedal Racer is a first-person motocross racing game for little kids, in the spirit of classic arcade racers, made for the Fisher-Price Think & Learn Smart Cycle bike. A kid pedals to go faster, steers between lanes, jumps ramps and presses the green button for a boost.
 
 - **Players:** a 2-year-old and a 4-year-old, so the game uses pictures, sounds and big buttons, with no reading needed.
 - **Main screen:** an iPad in landscape, mounted in the bike's tablet holder, with the game opened in the free [Bluefy](https://apps.apple.com/us/app/bluefy-web-ble-browser/id1492822055) browser. Bluefy supports Web Bluetooth, which Safari and other iPad browsers don't.
@@ -11,21 +11,21 @@ Pedal Racer is a side-scrolling motocross racing game for little kids, in the sp
 
 The game is live at https://doug-will-do-it.github.io/pedal-racer/
 
-Tap **Connect bike** and pick `FPDRP30` to ride with the Bike, or tap **Keyboard** to play without it. Then pick a mode:
+Tap **Connect bike** and pick `FPDRP30` to ride with the Bike, or tap **Keyboard** to play without it. The game is seen through the Rider's eyes: the dirt road stretches to the horizon, the handlebars at the bottom turn when you steer, and Ramps bounce the view into the air. Then pick a mode:
 
 - **Little Rider** (yellow): the rider rolls along on its own, and pedaling makes it faster. There are ramps and no obstacles.
 - **Big Rider** (red): pedal to move, steer around puddles and hay bales (bumping one causes a gentle wobble, never a crash), and race a friendly Computer racer.
 
 Every race ends with confetti and a cheer, win or lose, then **Ride again?** The small home button (top-right) goes back to the mode choice.
 
-On the Bike: pedal to go, turn the handlebars to change lane, and press the green button to Boost. On an iPad without the Bike, big touch buttons appear: ▲ and ▼ steer, the lightning bolt Boosts, and you hold the pedal button to pedal.
+On the Bike: pedal to go, turn the handlebars to change lane, and press the green button to Boost. On an iPad without the Bike, big touch buttons appear: ◀ and ▶ steer, the lightning bolt Boosts, and you hold the pedal button to pedal.
 
 For the first ride on the real bike, follow [docs/TESTING-ON-THE-BIKE.md](docs/TESTING-ON-THE-BIKE.md).
 
 Keyboard controls (for testing on the Mac):
 
 - **Up arrow**: pedal (hold it down)
-- **Left / right arrow**: steer one Lane left (toward the back) or right (toward the front)
+- **Left / right arrow**: steer one Lane left or right
 - **Spacebar**: Boost (on the Bike, the green button)
 
 ## Run it on your Mac
@@ -39,6 +39,8 @@ The game is plain HTML, CSS and JavaScript, with no build step and nothing to in
    ```
 
 2. Open http://localhost:8000/ in Chrome. Press Ctrl+C in the terminal to stop the server.
+
+Add `?track=short` to the address (for example http://localhost:8000/?track=short) for a 10-second track, handy for checking the finish.
 
 ## Run the tests
 
@@ -73,7 +75,9 @@ The tests cover everything that doesn't need a browser:
   - `src/speed-smoother.js`, `src/steering.js` and `src/bike-buttons.js`: turning raw Bike readings into pedal effort, lane changes and Boost presses.
   - `src/bike-lights.js`: encrypted light commands (best-effort).
 - Drawing and sound:
-  - `src/draw.js`: draws everything in original retro pixel art.
+  - `src/draw-first-person.js`: draws the Race through the Rider's eyes in original retro pixel art (pseudo-3D on a 2D canvas, no 3D library), plus the mode pictures.
+  - `src/projection.js`, `src/camera.js`, `src/sprites.js`, `src/scenery.js` and `src/handlebars.js`: the first-person maths, all pure and tested. They cover where things land on screen, the camera's jump bounce and Wobble shake, what to draw and in what order, trees, and how far the handlebars turn.
+  - `src/draw.js`: the shared pixel grid (painted small, then scaled up crisply), rectangles, and the speed bar.
   - `src/confetti.js`: the finish confetti.
   - `src/sounds.js` and `src/engine-sound.js`: the cheer and engine sounds, made live with Web Audio. There are no sound files.
 - `tests/`: tests run by `node --test`.

@@ -14,30 +14,38 @@ Everything in Pedal Racer was tested with a pretend bike in a desktop browser. T
 
 - [ ] Tap **Connect bike**. A list appears with `FPDRP30` in it.
   - If the list is empty, or the bike shows under another name, tell me what names you see.
-- [ ] Pick `FPDRP30`. The two big mode pictures appear (yellow Little Rider, red Big Rider).
+- [ ] Pick `FPDRP30`. The two big mode pictures appear (yellow Little Rider, red Big Rider), each a small first-person view.
 - [ ] No touch buttons show during a race while the bike is connected. They're meant to show only without the bike.
 
 ## 2. Little Rider mode (tap the yellow picture)
+
+The game is in first person (v2): you look down a dirt road toward hills and trees, with the bike's handlebars at the bottom of the screen.
+
+- [ ] **Smoothness**: the road and trees glide smoothly, with no stutter or jerky jumps. If it stutters, tell me which iPad model it is (Settings → General → About).
+- [ ] The view feels right from the bike seat: the road isn't too zoomed in or out, and the handlebars don't hide too much.
 
 - [ ] Without pedaling, the rider rolls along on its own at a medium pace.
 - [ ] Pedaling makes the rider go faster, and the yellow speed bar (top-left) fills up.
 - [ ] Easy pedaling feels like a nice speed, not too slow and not crazy fast. Note how fast your kid pedals at "full speed" if the bar never fills or fills too easily.
 - [ ] When pedaling stops, the rider slows back down within about a second, not instantly and not after a long delay.
 - [ ] Pedaling backwards does nothing.
-- [ ] Turning the handlebars one way moves the rider up a lane, and the other way moves it down. Straightening up and turning again moves another lane.
+- [ ] Turning the real handlebars turns the drawn handlebars the same way, at the same time.
+- [ ] Turning left moves the view one lane to the left, and turning right one lane to the right. Straightening up and turning again moves another lane.
   - Is left "up the screen" and right "down the screen"? If it feels backwards, tell me.
-- [ ] The rider jumps over each ramp.
-- [ ] The **green button** gives a short Boost: orange speed bar and speed streaks.
+- [ ] Wooden ramps come toward you across the road, and riding over one **bounces the view up into the air** and back down. Check this isn't dizzying for your kid.
+- [ ] The **green button** gives a short Boost: orange speed bar and white speed streaks at the edges.
 - [ ] The engine sound plays and revs higher and louder as the rider speeds up. (It starts after the first tap.)
-- [ ] At the end: a checked finish line, confetti, "You did it!", and a cheer sound.
+- [ ] At the end: a checked banner and finish line come toward you, then confetti, "You did it!", and a cheer sound.
 - [ ] **Bike lights**: do the bike's lights flash during the celebration? Write down **yes or no**. This has never been tried from a browser, so either answer is useful.
 - [ ] Tap **Ride again?** A new Little Rider race starts, and the lights stop flashing.
 
 ## 3. Big Rider mode (home button top-right, then the red picture)
 
 - [ ] The rider doesn't move until the bike is pedaled.
-- [ ] A purple-and-cyan Computer racer rides along. It never knocks the rider over, and it waits on screen if the rider stops.
-- [ ] Puddles and hay bales cause a short wobble with dizzy stars and a slow-down. There's no crash and no game over.
+- [ ] The purple-and-cyan Computer racer is visible ahead, seen from behind. It never knocks the rider over, and it waits in view if the rider stops.
+- [ ] Overtaking it **in the same lane** makes it look very big for about half a second just before you pass. Tell me if that's scary or confusing.
+- [ ] Puddles and hay bales come toward you in their lane and reach the front wheel as the wobble starts: the view shakes, the handlebars wiggle, dizzy stars circle, and it slows down. There's no crash and no game over.
+- [ ] Steering into a free lane avoids them, and it's easy to tell which lane each one is in.
 - [ ] Jumping a ramp over an obstacle avoids the wobble.
 - [ ] Finish the race: you see the celebration whether you win ("You won!") or the Computer racer wins ("Great race!").
 - [ ] The green button on the finish screen (after a second or two) also means Ride again.
@@ -50,9 +58,9 @@ Everything in Pedal Racer was tested with a pretend bike in a desktop browser. T
 
 ## 5. Without the bike (touch buttons)
 
-- [ ] Reload, tap **Keyboard**, then pick a mode. Big round touch buttons appear: ▲ and ▼ on the left, lightning and pedal on the right.
-- [ ] Holding the pedal button goes faster, ▲ and ▼ change lane, and lightning Boosts.
-- [ ] The buttons don't hide the rider in an annoying way.
+- [ ] Reload, tap **Keyboard**, then pick a mode. Big round touch buttons appear: ◀ and ▶ on the left, lightning and pedal on the right.
+- [ ] Holding the pedal button goes faster, ◀ and ▶ change lane (and turn the drawn handlebars), and lightning Boosts.
+- [ ] The buttons don't hide the road or the handlebars in an annoying way.
 
 ## 6. Optional: the Mac
 
@@ -71,7 +79,8 @@ For each problem, send:
 The most useful facts from this first ride are:
 
 - the name the bike shows in the list
-- whether steering is the right way round
+- whether steering is the right way round, and whether the drawn handlebars match the real ones
+- whether the first-person view is smooth on the iPad
 - whether the pedal speed feels right
 - whether the lights flash (yes or no, in Bluefy and in Chrome)
 
