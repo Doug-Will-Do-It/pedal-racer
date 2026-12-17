@@ -1,6 +1,6 @@
 # Pedal Racer
 
-Pedal Racer is a side-scrolling motocross racing game for young children, played by riding a toy exercise bike.
+Pedal Racer is a motocross racing game for young children, played by riding a toy exercise bike and seen through the **Rider**'s eyes (first person, since v2).
 
 ## Language
 

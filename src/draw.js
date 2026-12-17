@@ -252,9 +252,15 @@ export function gridWidth(canvas) {
  * gentle. rivalDisplayLane does the same for the Computer racer.
  */
 export function drawRace(ctx, canvas, view) {
-  const { race } = view;
+  withPixelGrid(ctx, canvas, (width) => drawSideView(ctx, width, view));
+}
 
-  // A whole-number scale keeps the pixels crisp squares.
+/**
+ * Set the canvas up as the pixel grid, call draw(width), and tidy up after.
+ * The grid is PIXEL_HEIGHT tall and `width` wide, scaled up by a whole number
+ * so the pixels stay crisp squares, and centred with a dark border.
+ */
+export function withPixelGrid(ctx, canvas, draw) {
   const width = gridWidth(canvas);
   const scale = Math.max(1, Math.floor(Math.min(canvas.width / width, canvas.height / PIXEL_HEIGHT)));
 
@@ -272,6 +278,13 @@ export function drawRace(ctx, canvas, view) {
   ctx.beginPath();
   ctx.rect(0, 0, width, PIXEL_HEIGHT);
   ctx.clip();
+  draw(width);
+  ctx.restore();
+}
+
+// The v1 side view of a Race.
+function drawSideView(ctx, width, view) {
+  const { race } = view;
 
   drawBackground(ctx, width, race.distance);
   drawTrack(ctx, width, race.distance);
@@ -286,14 +299,18 @@ export function drawRace(ctx, canvas, view) {
     if (lane === playerLane) drawPlayer(ctx, race, groundYForLane(view.displayLane));
   }
 
-  // A simple speed bar in the top-left corner (no reading needed). It turns
-  // orange during a Boost.
+  drawHud(ctx, race, view.confetti);
+}
+
+/**
+ * Things drawn on top of any view: the speed bar in the top-left corner (no
+ * reading needed; orange during a Boost) and the finish confetti.
+ */
+export function drawHud(ctx, race, confetti = []) {
   rect(ctx, 8, 8, 64, 8, "#202020");
   const fill = Math.min(race.speed / TOP_SPEED, 1);
   rect(ctx, 10, 10, Math.round(60 * fill), 4, isBoosting(race) ? "#ff7b00" : "#ffd23f");
-
-  for (const piece of view.confetti ?? []) rect(ctx, piece.x, piece.y, 2, 2, piece.color);
-  ctx.restore();
+  for (const piece of confetti) rect(ctx, piece.x, piece.y, 2, 2, piece.color);
 }
 
 /**

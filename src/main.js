@@ -10,7 +10,8 @@ import { createRace, stepRace, pauseRace, resumeRace } from "./race.js";
 import { createKeyboard, PEDAL_KEYS, STEER_LEFT_KEY, STEER_RIGHT_KEY, BOOST_KEY } from "./keyboard.js";
 import { greenButtonPressed } from "./bike-buttons.js";
 import { createSteering, readSteering } from "./steering.js";
-import { drawRace, drawModePicture, gridWidth, PIXEL_HEIGHT } from "./draw.js";
+import { drawModePicture, gridWidth, PIXEL_HEIGHT } from "./draw.js";
+import { drawFirstPerson } from "./draw-first-person.js";
 import * as flowRules from "./game-flow.js";
 import { createConfetti, stepConfetti } from "./confetti.js";
 import { unlockAudio, getAudio, playCheer } from "./sounds.js";
@@ -24,6 +25,8 @@ import { createSmoother, addReading, pedalRateAt } from "./speed-smoother.js";
 
 // Pedaling this fast (turns per second) counts as full effort.
 const FULL_EFFORT_PEDAL_RATE = 2;
+// ?track=short in the address makes every track about 10 seconds long, for testing.
+const SHORT_TRACK = new URLSearchParams(window.location.search).get("track") === "short";
 // On the Finish screen, the green button (or Space) also means "Ride again?",
 // but only after this many seconds, so a Boost press at the line doesn't skip it.
 const RIDE_AGAIN_BUTTON_DELAY = 1.5;
@@ -195,7 +198,7 @@ document.getElementById("mode-little").addEventListener("click", () => beginRace
 document.getElementById("mode-big").addEventListener("click", () => beginRace("big"));
 
 function startRace(mode) {
-  race = createRace(mode, buildTrack(mode));
+  race = createRace(mode, buildTrack(mode, { short: SHORT_TRACK }));
   displayLane = race.lane;
   rivalDisplayLane = race.rival ? race.rival.lane : 0;
   confetti = [];
@@ -332,7 +335,7 @@ function loop(now) {
 
   // Paused (waiting for Reconnect) counts as not racing, so the engine goes quiet.
   if (engine) engine.update(race.speed, isPlaying() && !race.paused && !race.finished);
-  drawRace(ctx, canvas, { race, displayLane, rivalDisplayLane, confetti });
+  drawFirstPerson(ctx, canvas, { race, displayLane, rivalDisplayLane, confetti });
   requestAnimationFrame(loop);
 }
 
