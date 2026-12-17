@@ -64,7 +64,7 @@ function drawSky(ctx, width) {
   rect(ctx, 0, 24, width, 24, COLORS.skyMid);
   rect(ctx, 0, 48, width, HORIZON_Y - 48, COLORS.skyLow);
   // A few chunky clouds.
-  for (const [x, y] of [[0.15, 18], [0.55, 10], [0.85, 26]]) {
+  for (const [x, y] of [[0.32, 14], [0.6, 8], [0.85, 26]]) {
     const cx = Math.round(x * width);
     rect(ctx, cx, y, 30, 6, COLORS.cloud);
     rect(ctx, cx + 6, y - 4, 16, 4, COLORS.cloud);

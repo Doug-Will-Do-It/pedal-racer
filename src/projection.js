@@ -25,8 +25,6 @@ export const FOCAL = 120;
  * at the bottom of the screen, under the handlebars.
  */
 export const CAMERA_BEHIND = 30;
-/** How far ahead the view reaches. Things beyond this aren't drawn. */
-export const DRAW_DISTANCE = 1800;
 /** How wide one Lane is, in track units. The road is three Lanes wide. */
 export const LANE_WIDTH = 36;
 export const ROAD_HALF_WIDTH = LANE_WIDTH * 1.5;
