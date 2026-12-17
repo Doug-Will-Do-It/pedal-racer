@@ -6,11 +6,11 @@
 //   3. steps the Race rules forward,
 //   4. draws the new Race.
 
-import { createRace, stepRace } from "./race.js";
+import { createRace, stepRace, pauseRace, resumeRace } from "./race.js";
 import { createKeyboard, PEDAL_KEYS, STEER_LEFT_KEY, STEER_RIGHT_KEY } from "./keyboard.js";
 import { createSteering, readSteering } from "./steering.js";
 import { drawRace } from "./draw.js";
-import { bluetoothAvailable, connectBike } from "./bike-link.js";
+import { bluetoothAvailable, connectBike, openBike } from "./bike-link.js";
 import { decodeBikePacket } from "./bike-protocol.js";
 import { createSmoother, addReading, pedalRateAt } from "./speed-smoother.js";
 
@@ -25,6 +25,9 @@ const startScreen = document.getElementById("start-screen");
 const connectButton = document.getElementById("connect-bike");
 const keyboardButton = document.getElementById("play-keyboard");
 const startMessage = document.getElementById("start-message");
+const reconnectScreen = document.getElementById("reconnect-screen");
+const reconnectButton = document.getElementById("reconnect-bike");
+const reconnectMessage = document.getElementById("reconnect-message");
 
 let race = createRace();
 let displayLane = race.lane; // slides smoothly toward race.lane for drawing
@@ -33,6 +36,7 @@ let playing = false; // false while the start screen is showing
 // --- The Bike ----------------------------------------------------------------
 
 let bike = null; // set once connected
+let lastDevice = null; // the Bike picked last time, so Reconnect can skip the list
 let smoother = createSmoother();
 let bikeInputs = null; // the last good inputs from the Bike
 let steering = createSteering();
@@ -52,12 +56,49 @@ function handleBikePacket(bytes) {
   bikeLaneChanges += steered.laneChange;
 }
 
+const bikeCallbacks = { onPacket: handleBikePacket, onDisconnect: handleBikeDisconnect };
+
 function handleBikeDisconnect() {
   bike = null;
   bikeInputs = null;
   smoother = createSmoother();
   steering = createSteering();
   bikeLaneChanges = 0;
+  // In the middle of a Race: pause and show the big Reconnect button.
+  if (playing) {
+    race = pauseRace(race);
+    reconnectMessage.textContent = "";
+    reconnectScreen.hidden = false;
+  }
+}
+
+// Reconnect: first try the same Bike without the list; if that fails, show the list.
+reconnectButton.addEventListener("click", async () => {
+  reconnectMessage.textContent = "Connecting…";
+  let connected = null;
+  try {
+    if (lastDevice) connected = await openBike(lastDevice, bikeCallbacks);
+  } catch (error) {
+    console.warn("Quick reconnect failed, asking to pick the bike:", error);
+  }
+  try {
+    if (!connected) connected = await connectBike(bikeCallbacks);
+  } catch (error) {
+    reconnectMessage.textContent = error.message + ". Check the bike is on, then tap Reconnect.";
+    return;
+  }
+  if (!connected) {
+    reconnectMessage.textContent = "No bike picked. Tap Reconnect to try again.";
+    return;
+  }
+  useBike(connected);
+  reconnectScreen.hidden = true;
+  race = resumeRace(race);
+});
+
+function useBike(connected) {
+  bike = connected;
+  lastDevice = connected.device;
 }
 
 if (!bluetoothAvailable()) {
@@ -68,15 +109,12 @@ if (!bluetoothAvailable()) {
 connectButton.addEventListener("click", async () => {
   startMessage.textContent = "Pick FPDRP30 from the list…";
   try {
-    const connected = await connectBike({
-      onPacket: handleBikePacket,
-      onDisconnect: handleBikeDisconnect,
-    });
+    const connected = await connectBike(bikeCallbacks);
     if (!connected) {
       startMessage.textContent = "No bike picked. Tap Connect bike to try again.";
       return;
     }
-    bike = connected;
+    useBike(connected);
     startMessage.textContent = "";
     startPlaying();
   } catch (error) {
