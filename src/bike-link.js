@@ -13,6 +13,12 @@ const STATE_CHARACTERISTIC = "e2bcfff1-39b2-a193-c63c-8ef1bb786d54"; // inputs, 
 const COMMAND_CHARACTERISTIC = "e2bcfff2-39b2-a193-c63c-8ef1bb786d54"; // lights, write
 const PAIRING_CHARACTERISTIC = "e2bcfff3-39b2-a193-c63c-8ef1bb786d54"; // "please disconnect"
 
+// A notification's value is a DataView, which may be a window onto a bigger
+// buffer. Copy out just its own bytes.
+function toBytes(dataView) {
+  return new Uint8Array(dataView.buffer, dataView.byteOffset, dataView.byteLength).slice();
+}
+
 /** True if this browser can use Bluetooth (Chrome on a Mac, or Bluefy on the iPad). */
 export function bluetoothAvailable() {
   return typeof navigator !== "undefined" && Boolean(navigator.bluetooth);
@@ -61,7 +67,7 @@ export async function openBike(device, callbacks) {
 
     // Every change on the Bike arrives as a notification on the state characteristic.
     state.addEventListener("characteristicvaluechanged", (event) => {
-      callbacks.onPacket(new Uint8Array(event.target.value.buffer));
+      callbacks.onPacket(toBytes(event.target.value));
     });
     await state.startNotifications();
 
@@ -84,7 +90,7 @@ export async function openBike(device, callbacks) {
     // Read the current state once, so we start with real values.
     try {
       const value = await state.readValue();
-      callbacks.onPacket(new Uint8Array(value.buffer));
+      callbacks.onPacket(toBytes(value));
     } catch (error) {
       console.warn("First read failed; waiting for notifications:", error);
     }
