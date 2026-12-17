@@ -7,7 +7,8 @@
 //   4. draws the new Race.
 
 import { createRace, stepRace } from "./race.js";
-import { createKeyboard, PEDAL_KEYS } from "./keyboard.js";
+import { createKeyboard, PEDAL_KEYS, STEER_LEFT_KEY, STEER_RIGHT_KEY } from "./keyboard.js";
+import { createSteering, readSteering } from "./steering.js";
 import { drawRace } from "./draw.js";
 import { bluetoothAvailable, connectBike } from "./bike-link.js";
 import { decodeBikePacket } from "./bike-protocol.js";
@@ -26,6 +27,7 @@ const keyboardButton = document.getElementById("play-keyboard");
 const startMessage = document.getElementById("start-message");
 
 let race = createRace();
+let displayLane = race.lane; // slides smoothly toward race.lane for drawing
 let playing = false; // false while the start screen is showing
 
 // --- The Bike ----------------------------------------------------------------
@@ -33,6 +35,8 @@ let playing = false; // false while the start screen is showing
 let bike = null; // set once connected
 let smoother = createSmoother();
 let bikeInputs = null; // the last good inputs from the Bike
+let steering = createSteering();
+let bikeLaneChanges = 0; // lane changes from the handlebars since the last frame
 
 const nowSeconds = () => performance.now() / 1000;
 
@@ -43,12 +47,17 @@ function handleBikePacket(bytes) {
   if (!packet || packet.error) return;
   bikeInputs = packet.inputs;
   smoother = addReading(smoother, packet.inputs, nowSeconds());
+  const steered = readSteering(steering, packet.inputs.steering);
+  steering = steered.steering;
+  bikeLaneChanges += steered.laneChange;
 }
 
 function handleBikeDisconnect() {
   bike = null;
   bikeInputs = null;
   smoother = createSmoother();
+  steering = createSteering();
+  bikeLaneChanges = 0;
 }
 
 if (!bluetoothAvailable()) {
@@ -80,6 +89,7 @@ keyboardButton.addEventListener("click", () => startPlaying());
 function startPlaying() {
   startScreen.hidden = true;
   race = createRace();
+  displayLane = race.lane;
   playing = true;
 }
 
@@ -99,6 +109,18 @@ function pedalEffort() {
   const keyboardEffort = keyboard.isAnyHeld(PEDAL_KEYS) ? 1 : 0;
   const bikeEffort = bike ? Math.min(pedalRateAt(smoother, nowSeconds()) / FULL_EFFORT_PEDAL_RATE, 1) : 0;
   return Math.max(keyboardEffort, bikeEffort);
+}
+
+// Lane changes asked for since the last frame, from the keyboard and the Bike.
+function laneChange() {
+  let change = bikeLaneChanges;
+  bikeLaneChanges = 0;
+  for (const key of keyboard.takePresses()) {
+    if (key === STEER_LEFT_KEY) change -= 1;
+    if (key === STEER_RIGHT_KEY) change += 1;
+  }
+  // One Lane per frame at most; extra presses in the same frame are dropped.
+  return Math.sign(change);
 }
 
 // --- Screen size and the game loop -------------------------------------------
@@ -121,10 +143,14 @@ function loop(now) {
   lastTime = now;
 
   if (playing) {
-    race = stepRace(race, { pedal: pedalEffort() }, dt);
+    race = stepRace(race, { pedal: pedalEffort(), laneChange: laneChange() }, dt);
+  } else {
+    keyboard.takePresses(); // ignore keys pressed on the start screen
   }
+  // Slide the drawn Lane toward the real one, so lane changes look smooth.
+  displayLane += (race.lane - displayLane) * Math.min(1, dt * 12);
 
-  drawRace(ctx, canvas, race);
+  drawRace(ctx, canvas, { race, displayLane });
   requestAnimationFrame(loop);
 }
 

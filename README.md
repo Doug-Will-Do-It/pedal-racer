@@ -11,7 +11,12 @@ Pedal Racer is a side-scrolling motocross racing game for little kids, in the sp
 
 Once merged to `main`, the game is live at https://doug-will-do-it.github.io/pedal-racer/
 
-For now it is keyboard only: hold the **up arrow** or **right arrow** to pedal. The rider speeds up the longer you hold it, and slows down and stops when you let go. Connecting the bike comes in a later step.
+Tap **Connect bike** and pick `FPDRP30` to ride with the Bike, or tap **Keyboard** to play without it.
+
+Keyboard controls (for testing on the Mac):
+
+- **Up arrow**: pedal (hold it down)
+- **Left / right arrow**: steer one Lane left (toward the back) or right (toward the front)
 
 ## Run it on your Mac
 
