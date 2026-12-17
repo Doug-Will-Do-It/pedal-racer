@@ -5,7 +5,7 @@
 // the pixels stay crisp squares. All art here is original, made from plain
 // rectangles. One track unit is one pixel on the grid.
 
-import { TOP_SPEED, LANE_COUNT } from "./race.js";
+import { TOP_SPEED, LANE_COUNT, jumpHeight } from "./race.js";
 
 export const PIXEL_HEIGHT = 180;
 const MIN_WIDTH = 240;
@@ -33,7 +33,14 @@ const COLORS = {
   pants: "#2b4c9b",
   bike: "#d0d0d0",
   wheel: "#202020",
+  wood: "#8b5a2b",
+  woodLight: "#c08a4a",
+  shadow: "rgba(0, 0, 0, 0.25)",
 };
+
+// The front of the Rider's bike, relative to RIDER_X. A Ramp's lip lines up
+// with this point at the moment the jump starts.
+const RIDER_FRONT = 16;
 
 /** Fill a rectangle on the pixel grid, snapped to whole pixels. */
 export function rect(ctx, x, y, w, h, color) {
@@ -126,6 +133,32 @@ export function drawRider(ctx, x, groundY, distance, moving, colors = {}) {
   rect(ctx, x + 17, y - 35, 4, 2, c.helmet);
 }
 
+/** A wooden Ramp in one Lane, with its high lip at x. */
+export function drawRamp(ctx, x, groundY) {
+  ctx.fillStyle = COLORS.wood;
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x) - 30, groundY);
+  ctx.lineTo(Math.round(x), groundY - 12);
+  ctx.lineTo(Math.round(x), groundY);
+  ctx.fill();
+  // A lighter stripe along the top, so it reads as a slope.
+  ctx.strokeStyle = COLORS.woodLight;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x) - 29, groundY - 1);
+  ctx.lineTo(Math.round(x) - 1, groundY - 12);
+  ctx.stroke();
+}
+
+// Ramps cover every Lane. Draw the ones on screen, back Lane first.
+function drawRamps(ctx, width, race) {
+  for (const ramp of race.track.ramps) {
+    const x = RIDER_X + RIDER_FRONT + (ramp.distance - race.distance);
+    if (x < -10 || x > width + 40) continue;
+    for (let lane = 0; lane < LANE_COUNT; lane++) drawRamp(ctx, x, LANE_GROUND_Y[lane]);
+  }
+}
+
 /**
  * Draw one frame.
  * view = { race, displayLane }, where displayLane is the Lane the Rider is
@@ -157,10 +190,64 @@ export function drawRace(ctx, canvas, view) {
 
   drawBackground(ctx, width, race.distance);
   drawTrack(ctx, width, race.distance);
-  drawRider(ctx, RIDER_X, groundYForLane(view.displayLane), race.distance, race.speed > 0);
+  drawRamps(ctx, width, race);
+
+  // The Rider, lifted off the ground while jumping, with a shadow underneath.
+  const groundY = groundYForLane(view.displayLane);
+  const lift = jumpHeight(race);
+  if (lift > 0) rect(ctx, RIDER_X + 2, groundY - 1, 30, 3, COLORS.shadow);
+  drawRider(ctx, RIDER_X, groundY - lift, race.distance, race.speed > 0 && lift === 0);
 
   // A simple speed bar in the top-left corner (no reading needed).
   rect(ctx, 8, 8, 64, 8, "#202020");
   rect(ctx, 10, 10, Math.round(60 * (race.speed / TOP_SPEED)), 4, "#ffd23f");
   ctx.restore();
+}
+
+/**
+ * Draw a picture for a mode button onto its own small canvas.
+ * Little Rider: one rider jumping a Ramp on a sunny day.
+ * Big Rider: a rider racing the Computer racer past a hay bale.
+ */
+export function drawModePicture(canvas, mode) {
+  const w = 96;
+  const h = 64;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  rect(ctx, 0, 0, w, h, COLORS.sky);
+  rect(ctx, 0, 40, w, 4, COLORS.grass);
+  rect(ctx, 0, 44, w, 20, COLORS.dirt);
+  if (mode === "little") {
+    rect(ctx, 74, 6, 12, 12, "#ffd23f"); // the sun
+    drawRamp(ctx, 50, 58);
+    drawRider(ctx, 46, 44, 0, false);
+  } else {
+    drawHayBale(ctx, 70, 58);
+    drawRider(ctx, 8, 50, 0, false, COMPUTER_RACER_COLORS);
+    drawRider(ctx, 34, 60, 0, false);
+  }
+}
+
+/** The Computer racer wears different colours from the Rider. */
+export const COMPUTER_RACER_COLORS = {
+  helmet: "#7b2cbf",
+  shirt: "#00b4d8",
+  pants: "#212529",
+};
+
+/** A hay bale Obstacle sitting on the ground at (x, groundY). */
+export function drawHayBale(ctx, x, groundY) {
+  rect(ctx, x, groundY - 14, 20, 14, "#e9c46a");
+  rect(ctx, x, groundY - 14, 20, 2, "#f4dc9a");
+  rect(ctx, x + 6, groundY - 14, 2, 14, "#b8860b");
+  rect(ctx, x + 13, groundY - 14, 2, 14, "#b8860b");
+}
+
+/** A muddy puddle Obstacle on the ground at (x, groundY). */
+export function drawPuddle(ctx, x, groundY) {
+  rect(ctx, x + 2, groundY - 5, 26, 5, "#5d3a1a");
+  rect(ctx, x, groundY - 4, 30, 3, "#5d3a1a");
+  rect(ctx, x + 6, groundY - 4, 8, 1, "#8a5a2b");
 }

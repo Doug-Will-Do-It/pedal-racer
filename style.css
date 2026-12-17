@@ -118,3 +118,27 @@ canvas {
   text-align: center;
   max-width: 80vw;
 }
+
+/* Mode choice: two big picture buttons in different colours. */
+.mode-button {
+  min-width: min(40vw, 460px);
+  min-height: min(52vh, 380px);
+  padding: 2vh;
+}
+
+.mode-button.little {
+  background: #ffd23f;
+  box-shadow: 0 1vh 0 #b8930f;
+}
+
+.mode-button.big {
+  background: #e63946;
+  box-shadow: 0 1vh 0 #8c1c25;
+}
+
+.mode-picture {
+  width: min(36vw, 420px);
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: 1.5vh;
+}
