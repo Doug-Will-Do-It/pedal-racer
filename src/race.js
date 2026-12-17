@@ -20,6 +20,8 @@
 //   nextRamp - index of the next Ramp ahead of the Rider
 //   paused   - true while the Race is on hold (for example, the Bike disconnected)
 //   finished - true once the Rider reaches the end of the track
+//   firstToFinish - "rider" or "computer", whoever reached the end first
+//              (always "rider" in Little Rider mode, null until someone finishes)
 
 // How quickly the Rider speeds up while pedaling (track units per second, per second).
 export const PEDAL_ACCELERATION = 150;
@@ -78,6 +80,7 @@ export function createRace(mode = "big", track = OPEN_TRACK) {
     rival: mode === "big" ? { distance: 0, speed: 0, lane: 0, jump: null, nextRamp: 0 } : null,
     paused: false,
     finished: false,
+    firstToFinish: null,
   };
 }
 
@@ -236,6 +239,11 @@ export function stepRace(race, input, dt) {
 
   const rival = race.rival ? stepRival(race.rival, { distance, speed }, race.track, dt) : null;
 
+  // Who got there first? If both arrive on the same step, the Rider wins.
+  let firstToFinish = race.firstToFinish;
+  if (!firstToFinish && finished) firstToFinish = "rider";
+  if (!firstToFinish && rival && rival.distance >= race.track.length) firstToFinish = "computer";
+
   return {
     ...race,
     rival,
@@ -248,5 +256,6 @@ export function stepRace(race, input, dt) {
     nextRamp,
     nextObstacle,
     finished,
+    firstToFinish,
   };
 }

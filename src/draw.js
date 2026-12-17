@@ -193,6 +193,31 @@ function drawPlayer(ctx, race, groundY) {
   if (wobbling) drawDizzyStars(ctx, x + 14, groundY - lift - 44, race.wobbleLeft);
 }
 
+// The finish line: a black-and-white checked stripe across every Lane, with
+// a checked banner on two poles above it. The front of the Rider's bike
+// touches it at the moment the Race finishes.
+function drawFinishLine(ctx, width, race) {
+  const x = RIDER_X + RIDER_FRONT + (race.track.length - race.distance);
+  if (x < -20 || x > width + 20) return;
+  const square = 4;
+  // The checked stripe on the ground.
+  for (let row = 0; TRACK_TOP + 4 + row * square < PIXEL_HEIGHT; row++) {
+    for (let col = 0; col < 2; col++) {
+      const color = (row + col) % 2 === 0 ? "#ffffff" : "#202020";
+      rect(ctx, x - square + col * square, TRACK_TOP + 4 + row * square, square, square, color);
+    }
+  }
+  // Two poles and a checked banner between them, high above the track.
+  rect(ctx, x - 16, TRACK_TOP - 36, 2, 40, "#e0e0e0");
+  rect(ctx, x + 14, TRACK_TOP - 36, 2, 40, "#e0e0e0");
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 7; col++) {
+      const color = (row + col) % 2 === 0 ? "#ffffff" : "#202020";
+      rect(ctx, x - 14 + col * 4, TRACK_TOP - 36 + row * 4, 4, 4, color);
+    }
+  }
+}
+
 // The Computer racer, drawn where it is compared with the Rider.
 function drawRival(ctx, width, race, groundY) {
   const { rival } = race;
@@ -214,19 +239,23 @@ function drawDizzyStars(ctx, x, y, time) {
   }
 }
 
+/** A grid width (in grid pixels) that matches the screen's shape. */
+export function gridWidth(canvas) {
+  return Math.round(Math.min(Math.max((PIXEL_HEIGHT * canvas.width) / canvas.height, MIN_WIDTH), MAX_WIDTH));
+}
+
 /**
  * Draw one frame.
- * view = { race, displayLane, rivalDisplayLane }. displayLane is the Lane the
+ * view = { race, displayLane, rivalDisplayLane, confetti }. confetti is the
+ * list of pieces from confetti.js during the Finish celebration (or empty). displayLane is the Lane the
  * Rider is drawn in; it slides smoothly toward race.lane so lane changes look
  * gentle. rivalDisplayLane does the same for the Computer racer.
  */
 export function drawRace(ctx, canvas, view) {
   const { race } = view;
 
-  // Pick a grid width that matches the screen's shape, then a whole-number scale.
-  const width = Math.round(
-    Math.min(Math.max((PIXEL_HEIGHT * canvas.width) / canvas.height, MIN_WIDTH), MAX_WIDTH),
-  );
+  // A whole-number scale keeps the pixels crisp squares.
+  const width = gridWidth(canvas);
   const scale = Math.max(1, Math.floor(Math.min(canvas.width / width, canvas.height / PIXEL_HEIGHT)));
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -246,6 +275,7 @@ export function drawRace(ctx, canvas, view) {
 
   drawBackground(ctx, width, race.distance);
   drawTrack(ctx, width, race.distance);
+  drawFinishLine(ctx, width, race);
   // Draw Lane by Lane, back to front, so nearer things cover farther ones.
   const playerLane = Math.round(view.displayLane);
   const rivalLane = race.rival ? Math.round(view.rivalDisplayLane) : -1;
@@ -261,6 +291,8 @@ export function drawRace(ctx, canvas, view) {
   rect(ctx, 8, 8, 64, 8, "#202020");
   const fill = Math.min(race.speed / TOP_SPEED, 1);
   rect(ctx, 10, 10, Math.round(60 * fill), 4, isBoosting(race) ? "#ff7b00" : "#ffd23f");
+
+  for (const piece of view.confetti ?? []) rect(ctx, piece.x, piece.y, 2, 2, piece.color);
   ctx.restore();
 }
 
