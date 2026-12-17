@@ -187,6 +187,13 @@ LEDs are optional and need the write path.
 - Whether Bluefy on the iPad, the main screen, delivers the bike's notifications the same way Chrome does.
 - LED writes from a browser have not been shown by any web source. Both web games only read.
 
+**Pedal Racer's light commands (ticket #15): built, not yet tried on the real bike.**
+- At the Finish celebration the game sends `09 3F` (flash all four lights, fast) to FFF2. On "Ride again?" or home it sends `09 00` (stop flashing). The code is in `src/bike-lights.js`.
+- The encoding is tested against the captured commands `09 2C` and `09 21`, the permutation above, and Node's own AES as an independent check. Only FFF2 is written; nothing ever touches FFF6.
+- It only sends after at least one FFF1 packet has arrived, using that packet's rolling key.
+- If a write fails, the game logs a warning to the console and the celebration carries on.
+- **Result on the real bike: unverified.** Whether the lights flash from Bluefy (iPad) and from Chrome (Mac) still needs checking. When Doug tries it, record the result here: lights flashed yes/no, in which browser, and any console warning.
+
 **What Doug could check with nRF Connect on the iPad (optional, mostly confirmatory):**
 1. Turn the bike on and scan. Confirm the name `FPDRP30` and the advertised service `E2BCFFF0-39B2-A193-C63C-8EF1BB786D54`.
 2. Connect and list the services. Confirm `FFF1`–`FFF6` under `E2BCFFF0`.
