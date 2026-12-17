@@ -10,7 +10,10 @@ import { createRace, stepRace, pauseRace, resumeRace } from "./race.js";
 import { createKeyboard, PEDAL_KEYS, STEER_LEFT_KEY, STEER_RIGHT_KEY, BOOST_KEY } from "./keyboard.js";
 import { greenButtonPressed } from "./bike-buttons.js";
 import { createSteering, readSteering } from "./steering.js";
-import { drawRace, drawModePicture } from "./draw.js";
+import { drawRace, drawModePicture, gridWidth, PIXEL_HEIGHT } from "./draw.js";
+import * as flowRules from "./game-flow.js";
+import { createConfetti, stepConfetti } from "./confetti.js";
+import { unlockAudio, playCheer } from "./sounds.js";
 import { buildTrack } from "./tracks.js";
 import { bluetoothAvailable, connectBike, openBike } from "./bike-link.js";
 import { decodeBikePacket } from "./bike-protocol.js";
@@ -18,6 +21,9 @@ import { createSmoother, addReading, pedalRateAt } from "./speed-smoother.js";
 
 // Pedaling this fast (turns per second) counts as full effort.
 const FULL_EFFORT_PEDAL_RATE = 2;
+// On the Finish screen, the green button (or Space) also means "Ride again?",
+// but only after this many seconds, so a Boost press at the line doesn't skip it.
+const RIDE_AGAIN_BUTTON_DELAY = 1.5;
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
@@ -31,12 +37,30 @@ const modeScreen = document.getElementById("mode-screen");
 const reconnectScreen = document.getElementById("reconnect-screen");
 const reconnectButton = document.getElementById("reconnect-bike");
 const reconnectMessage = document.getElementById("reconnect-message");
+const finishScreen = document.getElementById("finish-screen");
+const finishMessage = document.getElementById("finish-message");
+const rideAgainButton = document.getElementById("ride-again");
+const homeButton = document.getElementById("home-button");
 
+let flow = flowRules.createFlow(); // which screen is showing (see game-flow.js)
 let race = createRace();
 let displayLane = race.lane; // slides smoothly toward race.lane for drawing
 let rivalDisplayLane = 0; // the same for the Computer racer
-let playing = false; // true only while a Race is on screen
-let mode = "little"; // the mode picked last
+let confetti = []; // confetti pieces during the Finish celebration
+let finishedAt = 0; // when the Finish celebration started (seconds)
+
+// True only while a Race is running on screen.
+const isPlaying = () => flow.screen === "race";
+
+// Show the overlays and buttons that match the current screen.
+function showScreen(next) {
+  flow = next;
+  startScreen.hidden = flow.screen !== "start";
+  modeScreen.hidden = flow.screen !== "modes";
+  finishScreen.hidden = flow.screen !== "finished";
+  homeButton.hidden = flow.screen !== "race" && flow.screen !== "finished";
+  if (flow.screen !== "race") reconnectScreen.hidden = true;
+}
 
 // --- The Bike ----------------------------------------------------------------
 
@@ -73,7 +97,7 @@ function handleBikeDisconnect() {
   bikeLaneChanges = 0;
   bikeBoostPressed = false;
   // In the middle of a Race: pause and show the big Reconnect button.
-  if (playing) {
+  if (isPlaying()) {
     race = pauseRace(race);
     reconnectMessage.textContent = "";
     reconnectScreen.hidden = false;
@@ -144,24 +168,58 @@ keyboardButton.addEventListener("click", () => startPlaying());
 
 // After connecting (or picking the keyboard), show the mode choice.
 function startPlaying() {
-  startScreen.hidden = true;
-  modeScreen.hidden = false;
+  showScreen(flowRules.showModes(flow));
 }
 
 for (const picture of document.querySelectorAll(".mode-picture")) {
   drawModePicture(picture, picture.dataset.mode);
 }
-document.getElementById("mode-little").addEventListener("click", () => startRace("little"));
-document.getElementById("mode-big").addEventListener("click", () => startRace("big"));
+document.getElementById("mode-little").addEventListener("click", () => beginRace("little"));
+document.getElementById("mode-big").addEventListener("click", () => beginRace("big"));
 
-function startRace(pickedMode) {
-  mode = pickedMode;
-  modeScreen.hidden = true;
+function startRace(mode) {
   race = createRace(mode, buildTrack(mode));
   displayLane = race.lane;
   rivalDisplayLane = race.rival ? race.rival.lane : 0;
-  playing = true;
+  confetti = [];
+  // If the Bike dropped out, the new Race waits paused behind Reconnect.
+  if (lastDevice && !bike) {
+    race = pauseRace(race);
+    reconnectMessage.textContent = "";
+    reconnectScreen.hidden = false;
+  }
 }
+
+function beginRace(mode) {
+  showScreen(flowRules.startRace(flow, mode));
+  startRace(mode);
+}
+
+// The Rider crossed the finish line: confetti and a cheer for everyone.
+function celebrate() {
+  showScreen(flowRules.finishRace(flow));
+  const { beatComputer } = flowRules.finishResult(race);
+  finishMessage.textContent = beatComputer === true ? "You won!" : beatComputer === false ? "Great race!" : "You did it!";
+  confetti = createConfetti(gridWidth(canvas));
+  finishedAt = nowSeconds();
+  playCheer();
+  rideAgainButton.focus(); // so Enter works on the keyboard
+}
+
+function rideAgain() {
+  showScreen(flowRules.rideAgain(flow));
+  startRace(flow.mode);
+}
+
+rideAgainButton.addEventListener("click", () => rideAgain());
+homeButton.addEventListener("click", () => {
+  showScreen(flowRules.goHome(flow));
+  confetti = [];
+});
+
+// Sound can only start after a tap or key press, so wake it up on the first one.
+window.addEventListener("pointerdown", unlockAudio, true);
+window.addEventListener("keydown", unlockAudio, true);
 
 // --- The keyboard ------------------------------------------------------------
 
@@ -215,8 +273,14 @@ function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
 
-  if (playing) {
+  if (isPlaying()) {
+    const before = race;
     race = stepRace(race, { pedal: pedalEffort(), ...takePresses() }, dt);
+    if (flowRules.raceJustFinished(before, race)) celebrate();
+  } else if (flow.screen === "finished") {
+    confetti = stepConfetti(confetti, dt, gridWidth(canvas), PIXEL_HEIGHT);
+    const { boost } = takePresses();
+    if (boost && nowSeconds() - finishedAt > RIDE_AGAIN_BUTTON_DELAY) rideAgain();
   } else {
     takePresses(); // ignore presses made on the other screens
   }
@@ -225,7 +289,7 @@ function loop(now) {
   displayLane += (race.lane - displayLane) * slide;
   if (race.rival) rivalDisplayLane += (race.rival.lane - rivalDisplayLane) * slide;
 
-  drawRace(ctx, canvas, { race, displayLane, rivalDisplayLane });
+  drawRace(ctx, canvas, { race, displayLane, rivalDisplayLane, confetti });
   requestAnimationFrame(loop);
 }
 
@@ -233,8 +297,9 @@ requestAnimationFrame(loop);
 
 // For checking the game by hand in the browser console: pedalRacerDebug()
 window.pedalRacerDebug = () => ({
-  playing,
-  mode,
+  screen: flow.screen,
+  playing: isPlaying(),
+  mode: flow.mode,
   race: { ...race, track: undefined },
   bikeConnected: Boolean(bike),
   bikeInputs,

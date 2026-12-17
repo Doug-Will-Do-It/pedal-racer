@@ -142,3 +142,30 @@ canvas {
   image-rendering: pixelated;
   border-radius: 1.5vh;
 }
+
+/* The Finish screen lets the confetti and the finish line show through. */
+.overlay.see-through {
+  background: rgba(26, 26, 46, 0.25);
+}
+
+/* A small round home button in the top-right corner (the speed bar is top-left). */
+.home-button {
+  position: fixed;
+  top: 2vh;
+  right: 2vh;
+  width: min(10vh, 80px);
+  height: min(10vh, 80px);
+  padding: 1.5vh;
+  border: 0.4vh solid #fff;
+  border-radius: 50%;
+  background: rgba(43, 76, 155, 0.85);
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.home-button svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
