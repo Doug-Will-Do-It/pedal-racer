@@ -78,12 +78,14 @@ function drawSky(ctx, width) {
 // Two rows of rounded, stepped hills sitting on the horizon. They drift a
 // little when the camera moves sideways; the nearer row drifts more.
 function drawHills(ctx, width, camera) {
-  drawHillRow(ctx, width, 1000 - camera.x * 0.15, 22, 70, COLORS.hillFar);
-  drawHillRow(ctx, width, 1035 - camera.x * 0.3, 14, 50, COLORS.hillNear);
+  drawHillRow(ctx, width, -camera.x * 0.15, 22, 70, COLORS.hillFar);
+  drawHillRow(ctx, width, 35 - camera.x * 0.3, 14, 50, COLORS.hillNear);
 }
 
 function drawHillRow(ctx, width, shift, height, spacing, color) {
-  for (let x = -spacing + (shift % spacing); x < width + spacing; x += spacing) {
+  // Wrap the shift into 0..spacing (it can be negative), so the row always covers the screen.
+  const start = ((shift % spacing) + spacing) % spacing;
+  for (let x = start - spacing; x < width + spacing; x += spacing) {
     // Each hill is a stack of rectangles, narrower toward the top.
     for (let step = 0; step < height; step += 2) {
       const half = Math.round((spacing * 0.6) * Math.sqrt(1 - step / height));
