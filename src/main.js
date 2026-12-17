@@ -34,6 +34,7 @@ const reconnectMessage = document.getElementById("reconnect-message");
 
 let race = createRace();
 let displayLane = race.lane; // slides smoothly toward race.lane for drawing
+let rivalDisplayLane = 0; // the same for the Computer racer
 let playing = false; // true only while a Race is on screen
 let mode = "little"; // the mode picked last
 
@@ -158,6 +159,7 @@ function startRace(pickedMode) {
   modeScreen.hidden = true;
   race = createRace(mode, buildTrack(mode));
   displayLane = race.lane;
+  rivalDisplayLane = race.rival ? race.rival.lane : 0;
   playing = true;
 }
 
@@ -219,9 +221,11 @@ function loop(now) {
     takePresses(); // ignore presses made on the other screens
   }
   // Slide the drawn Lane toward the real one, so lane changes look smooth.
-  displayLane += (race.lane - displayLane) * Math.min(1, dt * 12);
+  const slide = Math.min(1, dt * 12);
+  displayLane += (race.lane - displayLane) * slide;
+  if (race.rival) rivalDisplayLane += (race.rival.lane - rivalDisplayLane) * slide;
 
-  drawRace(ctx, canvas, { race, displayLane });
+  drawRace(ctx, canvas, { race, displayLane, rivalDisplayLane });
   requestAnimationFrame(loop);
 }
 

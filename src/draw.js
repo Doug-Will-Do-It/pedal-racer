@@ -193,6 +193,16 @@ function drawPlayer(ctx, race, groundY) {
   if (wobbling) drawDizzyStars(ctx, x + 14, groundY - lift - 44, race.wobbleLeft);
 }
 
+// The Computer racer, drawn where it is compared with the Rider.
+function drawRival(ctx, width, race, groundY) {
+  const { rival } = race;
+  const x = RIDER_X + (rival.distance - race.distance);
+  if (x < -40 || x > width + 10) return;
+  const lift = jumpHeight(rival);
+  if (lift > 0) rect(ctx, x + 2, groundY - 1, 30, 3, COLORS.shadow);
+  drawRider(ctx, x, groundY - lift, rival.distance, rival.speed > 0 && lift === 0, COMPUTER_RACER_COLORS);
+}
+
 // Little stars circling above the Rider's head during a Wobble.
 function drawDizzyStars(ctx, x, y, time) {
   for (let i = 0; i < 3; i++) {
@@ -206,8 +216,9 @@ function drawDizzyStars(ctx, x, y, time) {
 
 /**
  * Draw one frame.
- * view = { race, displayLane }, where displayLane is the Lane the Rider is
- * drawn in; it slides smoothly toward race.lane so lane changes look gentle.
+ * view = { race, displayLane, rivalDisplayLane }. displayLane is the Lane the
+ * Rider is drawn in; it slides smoothly toward race.lane so lane changes look
+ * gentle. rivalDisplayLane does the same for the Computer racer.
  */
 export function drawRace(ctx, canvas, view) {
   const { race } = view;
@@ -237,9 +248,11 @@ export function drawRace(ctx, canvas, view) {
   drawTrack(ctx, width, race.distance);
   // Draw Lane by Lane, back to front, so nearer things cover farther ones.
   const playerLane = Math.round(view.displayLane);
+  const rivalLane = race.rival ? Math.round(view.rivalDisplayLane) : -1;
   for (let lane = 0; lane < LANE_COUNT; lane++) {
     drawRampsInLane(ctx, width, race, lane);
     drawObstaclesInLane(ctx, width, race, lane);
+    if (lane === rivalLane) drawRival(ctx, width, race, groundYForLane(view.rivalDisplayLane));
     if (lane === playerLane) drawPlayer(ctx, race, groundYForLane(view.displayLane));
   }
 
