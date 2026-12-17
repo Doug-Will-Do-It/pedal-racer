@@ -19,6 +19,7 @@ import { shouldShowTouchControls, isTouchScreen, attachTouchControls } from "./t
 import { buildTrack } from "./tracks.js";
 import { bluetoothAvailable, connectBike, openBike } from "./bike-link.js";
 import { decodeBikePacket } from "./bike-protocol.js";
+import { encodeBikeCommand, CELEBRATION_FLASH, stopFlashingCommand } from "./bike-lights.js";
 import { createSmoother, addReading, pedalRateAt } from "./speed-smoother.js";
 
 // Pedaling this fast (turns per second) counts as full effort.
@@ -78,6 +79,7 @@ let bike = null; // set once connected
 let lastDevice = null; // the Bike picked last time, so Reconnect can skip the list
 let smoother = createSmoother();
 let bikeInputs = null; // the last good inputs from the Bike
+let rollingKey = null; // from the Bike's latest packet; needed to send it commands
 let steering = createSteering();
 let bikeLaneChanges = 0; // lane changes from the handlebars since the last frame
 let bikeBoostPressed = false; // the green button went down since the last frame
@@ -87,8 +89,10 @@ const nowSeconds = () => performance.now() / 1000;
 // Called with every raw packet from the Bike.
 function handleBikePacket(bytes) {
   const packet = decodeBikePacket(bytes);
-  // Drop broken packets and error packets: keep the last good inputs.
-  if (!packet || packet.error) return;
+  if (!packet) return; // broken packet: ignore it
+  rollingKey = packet.rollingKey; // error packets still carry a good key
+  // Drop error packets: keep the last good inputs.
+  if (packet.error) return;
   if (greenButtonPressed(bikeInputs, packet.inputs)) bikeBoostPressed = true;
   bikeInputs = packet.inputs;
   smoother = addReading(smoother, packet.inputs, nowSeconds());
@@ -101,6 +105,7 @@ const bikeCallbacks = { onPacket: handleBikePacket, onDisconnect: handleBikeDisc
 
 function handleBikeDisconnect() {
   bike = null;
+  rollingKey = null;
   updateTouchControls();
   bikeInputs = null;
   smoother = createSmoother();
@@ -207,6 +212,17 @@ function beginRace(mode) {
   startRace(mode);
 }
 
+// Send a light command to the Bike, as a bonus. It never throws and never
+// holds anything up: if the Bike isn't there or refuses, nothing happens.
+function sendBikeLights(command) {
+  if (!bike) return;
+  const block = encodeBikeCommand(command, rollingKey);
+  if (!block) return; // no packet from the Bike yet, so no rolling key
+  bike.sendCommand(Uint8Array.from(block)).then((worked) => {
+    if (!worked) console.warn("The bike's lights didn't answer; the celebration carries on.");
+  });
+}
+
 // The Rider crossed the finish line: confetti and a cheer for everyone.
 function celebrate() {
   showScreen(flowRules.finishRace(flow));
@@ -215,16 +231,19 @@ function celebrate() {
   confetti = createConfetti(gridWidth(canvas));
   finishedAt = nowSeconds();
   playCheer();
+  sendBikeLights(CELEBRATION_FLASH);
   rideAgainButton.focus(); // so Enter works on the keyboard
 }
 
 function rideAgain() {
+  sendBikeLights(stopFlashingCommand());
   showScreen(flowRules.rideAgain(flow));
   startRace(flow.mode);
 }
 
 rideAgainButton.addEventListener("click", () => rideAgain());
 homeButton.addEventListener("click", () => {
+  if (flow.screen === "finished") sendBikeLights(stopFlashingCommand());
   showScreen(flowRules.goHome(flow));
   confetti = [];
 });
