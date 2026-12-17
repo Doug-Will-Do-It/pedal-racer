@@ -1,8 +1,8 @@
 // Keyboard controls: a stand-in for the Bike, used for testing on the Mac.
 //
 //   Up arrow     - pedal (hold it down)
-//   Left arrow   - steer left: move one Lane toward the back of the track
-//   Right arrow  - steer right: move one Lane toward the front of the track
+//   Left arrow   - steer left: move one Lane to the left
+//   Right arrow  - steer right: move one Lane to the right
 //   Spacebar     - Boost
 //
 // The on-screen touch buttons (touch-controls.js) feed into this too: steering

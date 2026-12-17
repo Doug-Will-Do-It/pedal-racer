@@ -18,7 +18,7 @@ import {
 } from "./projection.js";
 import { spritesAhead } from "./sprites.js";
 import { cameraFor } from "./camera.js";
-import { isBoosting, isWobbling } from "./race.js";
+import { isBoosting, isWobbling, createRace } from "./race.js";
 
 const COLORS = {
   skyTop: "#3c7cf0",
@@ -49,13 +49,15 @@ const EDGE_WIDTH = 5; // the red-and-white kerb at each side of the road
 
 /**
  * Draw one frame of a Race in first person.
- * view = { race, displayLane, rivalDisplayLane, turn, confetti }.
+ * view = { race, displayLane, rivalDisplayLane, turn, confetti, hud }.
  * displayLane slides smoothly toward race.lane, and the camera follows it
  * sideways; rivalDisplayLane does the same for the Computer racer. turn is how
- * far the handlebars are turned, -1 to 1 (see handlebars.js).
+ * far the handlebars are turned, -1 to 1 (see handlebars.js). hud: false
+ * leaves out the speed bar (for the mode pictures).
  */
 export function drawFirstPerson(ctx, canvas, view) {
-  withPixelGrid(ctx, canvas, (width) => {
+  // Paint on the small pixel grid's own canvas (see withPixelGrid).
+  withPixelGrid(ctx, canvas, (width, ctx) => {
     const { race } = view;
     const camera = cameraFor(race, view.displayLane);
     drawSky(ctx, width);
@@ -69,7 +71,7 @@ export function drawFirstPerson(ctx, canvas, view) {
     const wobble = isWobbling(race) ? Math.sin(race.wobbleLeft * 30) * 0.5 : 0;
     drawHandlebars(ctx, width, Math.max(-1, Math.min(1, (view.turn ?? 0) + wobble)));
     if (isWobbling(race)) drawDizzyStars(ctx, width, race.wobbleLeft);
-    drawHud(ctx, race, view.confetti);
+    if (view.hud !== false) drawHud(ctx, race, view.confetti);
   });
 }
 
@@ -323,4 +325,21 @@ function drawHandlebars(ctx, width, turn) {
   // A small number plate in the middle.
   rect(ctx, middle - 7, barY - 9, 14, 9, "#ffd23f");
   rect(ctx, middle - 1, barY - 7, 2, 5, "#202020");
+}
+
+/**
+ * Draw a mode button's picture: a small first-person view.
+ * Little Rider: an open road with a Ramp coming up.
+ * Big Rider: the Computer racer ahead and a hay bale to steer around.
+ */
+export function drawModePicture(canvas, mode) {
+  // The picture is drawn at the grid's own size; CSS scales it up crisply.
+  canvas.width = 240;
+  canvas.height = PIXEL_HEIGHT;
+  const ctx = canvas.getContext("2d");
+  const race = mode === "big"
+    ? { ...createRace("big", { length: 5000, ramps: [], obstacles: [{ distance: 110, lane: 0, kind: "hay" }] }), distance: 0 }
+    : createRace("little", { length: 5000, ramps: [{ distance: 90 }], obstacles: [] });
+  if (race.rival) race.rival = { ...race.rival, distance: 70, lane: 2 };
+  drawFirstPerson(ctx, canvas, { race, displayLane: 1, rivalDisplayLane: 2, turn: 0, hud: false });
 }

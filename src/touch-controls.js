@@ -2,7 +2,7 @@
 // Bike or a keyboard. They work by feeding the keyboard tracker
 // (keyboard.js), so the rest of the game doesn't need to know about them.
 //
-//   left side:  steer up (one Lane back) and steer down (one Lane forward)
+//   left side:  steer left and steer right, one Lane per tap
 //   right side: Pedal (hold it) and Boost (tap it)
 
 import { TOUCH_PEDAL_KEY, STEER_LEFT_KEY, STEER_RIGHT_KEY, BOOST_KEY } from "./keyboard.js";
@@ -61,7 +61,7 @@ export function attachTouchControls(keyboard) {
   }
 
   // Steering and Boost are taps: each tap is one key press.
-  const taps = { "touch-steer-up": STEER_LEFT_KEY, "touch-steer-down": STEER_RIGHT_KEY, "touch-boost": BOOST_KEY };
+  const taps = { "touch-steer-left": STEER_LEFT_KEY, "touch-steer-right": STEER_RIGHT_KEY, "touch-boost": BOOST_KEY };
   for (const [id, key] of Object.entries(taps)) {
     document.getElementById(id).addEventListener("pointerdown", (event) => {
       event.preventDefault();
