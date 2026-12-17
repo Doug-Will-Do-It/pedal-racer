@@ -6,12 +6,15 @@
 //
 // A Race state is a plain object:
 //   mode     - "little" (Little Rider mode) or "big" (Big Rider mode)
-//   track    - the track being raced: { length, ramps: [{ distance }] }
+//   track    - the track being raced: { length, ramps: [{ distance }],
+//              obstacles: [{ distance, lane, kind }] }, both sorted by distance
 //   speed    - how fast the Rider is moving, in track units per second
 //   distance - how far the Rider has travelled along the track
 //   lane     - which of the three Lanes the Rider is in: 0 (far), 1 (middle), 2 (near)
 //   jump     - null on the ground, or { elapsed } seconds into a jump off a Ramp
 //   boostLeft - seconds of Boost left (0 when not boosting)
+//   wobbleLeft - seconds of Wobble left after hitting an Obstacle (0 when not wobbling)
+//   nextObstacle - index of the next Obstacle ahead of the Rider
 //   nextRamp - index of the next Ramp ahead of the Rider
 //   paused   - true while the Race is on hold (for example, the Bike disconnected)
 //   finished - true once the Rider reaches the end of the track
@@ -35,9 +38,15 @@ export const BOOST_SECONDS = 1.5;
 export const BOOST_EXTRA_SPEED = 120;
 // While boosting, the Rider speeds up this quickly (units per second, per second).
 const BOOST_ACCELERATION = 400;
+// Hitting an Obstacle: the Rider wobbles for this long (seconds), their speed
+// drops to WOBBLE_HIT_SPEED of what it was, and they can only go at
+// WOBBLE_SPEED_LIMIT of normal until the Wobble is over. Never a crash.
+export const WOBBLE_SECONDS = 1;
+const WOBBLE_HIT_SPEED = 0.4;
+const WOBBLE_SPEED_LIMIT = 0.5;
 
 // A track that never ends and has nothing on it (handy for tests).
-const OPEN_TRACK = { length: Infinity, ramps: [] };
+const OPEN_TRACK = { length: Infinity, ramps: [], obstacles: [] };
 
 /** A new Race: the Rider waits at the start, in the middle Lane, not moving. */
 export function createRace(mode = "big", track = OPEN_TRACK) {
@@ -49,7 +58,9 @@ export function createRace(mode = "big", track = OPEN_TRACK) {
     lane: 1,
     jump: null,
     boostLeft: 0,
+    wobbleLeft: 0,
     nextRamp: 0,
+    nextObstacle: 0,
     paused: false,
     finished: false,
   };
@@ -68,6 +79,11 @@ export function resumeRace(race) {
 /** True while a Boost is going. */
 export function isBoosting(race) {
   return race.boostLeft > 0;
+}
+
+/** True while the Rider is wobbling after hitting an Obstacle. */
+export function isWobbling(race) {
+  return race.wobbleLeft > 0;
 }
 
 /** How high the Rider is off the ground right now (0 when not jumping). */
@@ -105,8 +121,11 @@ export function stepRace(race, input, dt) {
   const boostLeft = input.boost ? BOOST_SECONDS : Math.max(race.boostLeft - dt, 0);
   const boosting = boostLeft > 0;
 
+  let wobbleLeft = Math.max(race.wobbleLeft - dt, 0);
+
   let targetSpeed = targetSpeedFor(race.mode, effort);
   if (boosting) targetSpeed += BOOST_EXTRA_SPEED;
+  if (wobbleLeft > 0) targetSpeed *= WOBBLE_SPEED_LIMIT;
 
   // Speed up or slow down smoothly toward that speed, never overshooting it.
   let speed = race.speed;
@@ -134,6 +153,19 @@ export function stepRace(race, input, dt) {
     nextRamp += 1;
   }
 
+  // Obstacles: passing one in the Rider's Lane while on the ground causes a
+  // Wobble. Jumping over it is fine. Each Obstacle is only checked once.
+  let nextObstacle = race.nextObstacle;
+  const obstacles = race.track.obstacles ?? [];
+  while (nextObstacle < obstacles.length && obstacles[nextObstacle].distance <= distance) {
+    const obstacle = obstacles[nextObstacle];
+    if (obstacle.lane === lane && !jump) {
+      wobbleLeft = WOBBLE_SECONDS;
+      speed *= WOBBLE_HIT_SPEED;
+    }
+    nextObstacle += 1;
+  }
+
   // The end of the track finishes the Race.
   let finished = false;
   if (distance >= race.track.length) {
@@ -143,5 +175,16 @@ export function stepRace(race, input, dt) {
     finished = true;
   }
 
-  return { ...race, speed, distance, lane, jump, boostLeft, nextRamp, finished };
+  return {
+    ...race,
+    speed,
+    distance,
+    lane,
+    jump,
+    boostLeft,
+    wobbleLeft,
+    nextRamp,
+    nextObstacle,
+    finished,
+  };
 }

@@ -5,7 +5,7 @@
 // the pixels stay crisp squares. All art here is original, made from plain
 // rectangles. One track unit is one pixel on the grid.
 
-import { TOP_SPEED, LANE_COUNT, jumpHeight, isBoosting } from "./race.js";
+import { TOP_SPEED, LANE_COUNT, jumpHeight, isBoosting, isWobbling } from "./race.js";
 
 export const PIXEL_HEIGHT = 180;
 const MIN_WIDTH = 240;
@@ -160,12 +160,47 @@ export function drawRamp(ctx, x, groundY) {
   ctx.stroke();
 }
 
-// Ramps cover every Lane. Draw the ones on screen, back Lane first.
-function drawRamps(ctx, width, race) {
+// Ramps cover every Lane. Draw the ones on screen in one Lane.
+function drawRampsInLane(ctx, width, race, lane) {
   for (const ramp of race.track.ramps) {
     const x = RIDER_X + RIDER_FRONT + (ramp.distance - race.distance);
-    if (x < -10 || x > width + 40) continue;
-    for (let lane = 0; lane < LANE_COUNT; lane++) drawRamp(ctx, x, LANE_GROUND_Y[lane]);
+    if (x > -10 && x < width + 40) drawRamp(ctx, x, LANE_GROUND_Y[lane]);
+  }
+}
+
+// Draw the Obstacles on screen in one Lane. An Obstacle's middle lines up
+// with the front of the Rider's bike at the moment it's hit.
+function drawObstaclesInLane(ctx, width, race, lane) {
+  for (const obstacle of race.track.obstacles ?? []) {
+    if (obstacle.lane !== lane) continue;
+    const x = RIDER_X + RIDER_FRONT + (obstacle.distance - race.distance);
+    if (x < -40 || x > width + 40) continue;
+    if (obstacle.kind === "hay") drawHayBale(ctx, x - 10, LANE_GROUND_Y[lane]);
+    else drawPuddle(ctx, x - 15, LANE_GROUND_Y[lane]);
+  }
+}
+
+// The Rider, lifted while jumping, shaking while wobbling, with extras on top.
+function drawPlayer(ctx, race, groundY) {
+  const lift = jumpHeight(race);
+  const wobbling = isWobbling(race);
+  // A Wobble shakes the Rider side to side; it is never a crash.
+  const shake = wobbling ? Math.round(Math.sin(race.wobbleLeft * 40) * 2) : 0;
+  const x = RIDER_X + shake;
+  if (lift > 0) rect(ctx, RIDER_X + 2, groundY - 1, 30, 3, COLORS.shadow);
+  if (isBoosting(race)) drawBoostStreaks(ctx, x, groundY - lift, race.distance);
+  drawRider(ctx, x, groundY - lift, race.distance, race.speed > 0 && lift === 0);
+  if (wobbling) drawDizzyStars(ctx, x + 14, groundY - lift - 44, race.wobbleLeft);
+}
+
+// Little stars circling above the Rider's head during a Wobble.
+function drawDizzyStars(ctx, x, y, time) {
+  for (let i = 0; i < 3; i++) {
+    const angle = time * 8 + (i * Math.PI * 2) / 3;
+    const sx = x + Math.cos(angle) * 9;
+    const sy = y + Math.sin(angle) * 3;
+    rect(ctx, sx - 1, sy, 3, 1, "#ffd23f");
+    rect(ctx, sx, sy - 1, 1, 3, "#ffd23f");
   }
 }
 
@@ -200,14 +235,13 @@ export function drawRace(ctx, canvas, view) {
 
   drawBackground(ctx, width, race.distance);
   drawTrack(ctx, width, race.distance);
-  drawRamps(ctx, width, race);
-
-  // The Rider, lifted off the ground while jumping, with a shadow underneath.
-  const groundY = groundYForLane(view.displayLane);
-  const lift = jumpHeight(race);
-  if (lift > 0) rect(ctx, RIDER_X + 2, groundY - 1, 30, 3, COLORS.shadow);
-  if (isBoosting(race)) drawBoostStreaks(ctx, RIDER_X, groundY - lift, race.distance);
-  drawRider(ctx, RIDER_X, groundY - lift, race.distance, race.speed > 0 && lift === 0);
+  // Draw Lane by Lane, back to front, so nearer things cover farther ones.
+  const playerLane = Math.round(view.displayLane);
+  for (let lane = 0; lane < LANE_COUNT; lane++) {
+    drawRampsInLane(ctx, width, race, lane);
+    drawObstaclesInLane(ctx, width, race, lane);
+    if (lane === playerLane) drawPlayer(ctx, race, groundYForLane(view.displayLane));
+  }
 
   // A simple speed bar in the top-left corner (no reading needed). It turns
   // orange during a Boost.
@@ -260,7 +294,8 @@ export function drawHayBale(ctx, x, groundY) {
 
 /** A muddy puddle Obstacle on the ground at (x, groundY). */
 export function drawPuddle(ctx, x, groundY) {
-  rect(ctx, x + 2, groundY - 5, 26, 5, "#5d3a1a");
-  rect(ctx, x, groundY - 4, 30, 3, "#5d3a1a");
-  rect(ctx, x + 6, groundY - 4, 8, 1, "#8a5a2b");
+  rect(ctx, x + 3, groundY - 7, 24, 7, "#5d3a1a");
+  rect(ctx, x, groundY - 5, 30, 4, "#5d3a1a");
+  rect(ctx, x + 5, groundY - 5, 10, 2, "#7fa7d0"); // water shine
+  rect(ctx, x + 19, groundY - 3, 6, 1, "#7fa7d0");
 }
