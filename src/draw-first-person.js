@@ -164,8 +164,9 @@ function drawTrackSprite(ctx, width, camera, sprite) {
     case "hay":
       return drawSprite(ctx, width, camera, sprite, HAY_ART);
     case "puddle":
-      // A flat oval of water lying on the road, lighter in the middle.
-      return drawGroundShape(ctx, width, camera, sprite, 30, (t) => {
+      // A flat oval of water lying on the road, lighter in the middle. Its
+      // middle is at the Obstacle's distance, which is where the hit counts.
+      return drawGroundShape(ctx, width, camera, { ...sprite, ahead: sprite.ahead - 15 }, 30, (t) => {
         const half = 17 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2));
         return { half, height: 0, color: t > 0.35 && t < 0.6 ? "#6fb7ff" : "#3a86d8" };
       });
