@@ -15,12 +15,26 @@ export function unlockAudio() {
       if (!AudioContextClass) return null;
       audio = new AudioContextClass();
     }
-    if (audio.state === "suspended") audio.resume();
+    resumeIfNeeded(audio);
   } catch (error) {
     console.warn("Sound isn't available:", error);
     audio = null;
   }
   return audio;
+}
+
+// Wake up a sound system that isn't playing. Besides "suspended" (sound not
+// started yet), iPad browsers can put it in "interrupted", for example when
+// Bluefy's Bluetooth picker opens. "running" and "closed" are left alone.
+// If the browser refuses to wake it, that's fine: the next tap tries again.
+function resumeIfNeeded(context) {
+  if (!context || context.state === "running" || context.state === "closed") return;
+  try {
+    const result = context.resume();
+    if (result && typeof result.catch === "function") result.catch(() => {});
+  } catch (error) {
+    // Sound stays quiet until a later tap; the game carries on.
+  }
 }
 
 /** The audio system, or null if sound hasn't been unlocked yet. */
@@ -75,6 +89,7 @@ function playClapping(startTime, length) {
 export function playCheer() {
   if (!audio) return;
   try {
+    resumeIfNeeded(audio); // in case sound was interrupted during the Race
     const now = audio.currentTime + 0.05;
     // A rising "ta-da": C, E, G, then a long high C (original tune).
     const notes = [523.25, 659.25, 783.99];

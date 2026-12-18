@@ -6,10 +6,11 @@
 
 import { TOP_SPEED } from "./race.js";
 
-// A stopped Rider still makes a soft, low putter.
-export const ENGINE_IDLE = { frequency: 55, volume: 0.03 };
+// A stopped Rider still makes a soft putter. The pitch and loudness are chosen so
+// small iPad speakers can play it (very low, quiet tones barely come through).
+export const ENGINE_IDLE = { frequency: 105, volume: 0.09 };
 // At top speed the engine is at its highest and loudest (before a Boost).
-export const ENGINE_TOP = { frequency: 150, volume: 0.1 };
+export const ENGINE_TOP = { frequency: 230, volume: 0.24 };
 // A Boost can rev the engine past top speed, up to this much faster.
 const BOOST_REV_LIMIT = 1.4;
 
@@ -47,7 +48,7 @@ export function createEngine(audio) {
     // Soften the harsh top of the buzz.
     const filter = audio.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 900;
+    filter.frequency.value = 1300;
     const shape = audio.createGain(); // the putter wobble rides on this
     shape.gain.value = 1;
     const volume = audio.createGain();
