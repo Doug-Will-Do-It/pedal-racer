@@ -53,7 +53,7 @@ A rider controlled by the game that races alongside the **Rider** in **Big Rider
 _Avoid_: Bot, AI, opponent, CPU
 
 **Finish celebration**:
-The reward at the finish line of a **Race**: confetti, a cheer, and the **Bike**'s lights flashing.
+The reward at the finish line of a **Race**: waves of confetti, fireworks, a big trophy, a party horn, a victory fanfare, a cheering crowd and firework pops, and the **Bike**'s lights flashing. Beating the **Computer racer** adds extra gold sparkle.
 _Avoid_: Win screen, victory
 
 **Connect**:

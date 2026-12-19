@@ -35,9 +35,9 @@ The game is in first person (v2): you look down a dirt road toward hills and tre
 - [ ] Wooden ramps come toward you across the road, and riding over one **bounces the view up into the air** and back down. Check this isn't dizzying for your kid.
 - [ ] The **green button** gives a short Boost: orange speed bar and white speed streaks at the edges.
 - [ ] The engine sound plays and revs higher and louder as the rider speeds up. (It starts after the first tap.)
-- [ ] At the end: a checked banner and finish line come toward you, then confetti, "You did it!", and a cheer sound.
+- [ ] At the end: a checked banner and finish line come toward you, then the Finish celebration: waves of confetti, fireworks, a big trophy, "You did it!", a party horn, a victory fanfare, a cheering crowd and firework pops.
 - [ ] **Bike lights**: do the bike's lights flash during the celebration? Write down **yes or no**. This has never been tried from a browser, so either answer is useful.
-- [ ] Tap **Ride again?** A new Little Rider race starts, and the lights stop flashing.
+- [ ] Tap **Ride again?** A new Little Rider race starts, the celebration sounds stop, and the lights stop flashing.
 
 ## 3. Big Rider mode (home button top-right, then the red picture)
 
@@ -47,7 +47,7 @@ The game is in first person (v2): you look down a dirt road toward hills and tre
 - [ ] Puddles and hay bales come toward you in their lane and reach the front wheel as the wobble starts: the view shakes, the handlebars wiggle, dizzy stars circle, and it slows down. There's no crash and no game over.
 - [ ] Steering into a free lane avoids them, and it's easy to tell which lane each one is in.
 - [ ] Jumping a ramp over an obstacle avoids the wobble.
-- [ ] Finish the race: you see the celebration whether you win ("You won!") or the Computer racer wins ("Great race!").
+- [ ] Finish the race: you see the celebration whether you win ("You won!") or the Computer racer wins ("Great race!"). When you win, the trophy is extra-sparkly gold, bonus star bursts appear, and a gold shimmer chime plays.
 - [ ] The green button on the finish screen (after a second or two) also means Ride again.
 
 ## 4. Losing and getting back the connection

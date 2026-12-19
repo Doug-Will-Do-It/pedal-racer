@@ -14,8 +14,8 @@ import { gridWidth, PIXEL_HEIGHT } from "./draw.js";
 import { drawFirstPerson, drawModePicture } from "./draw-first-person.js";
 import { handlebarTurn } from "./handlebars.js";
 import * as flowRules from "./game-flow.js";
-import { createConfetti, stepConfetti } from "./confetti.js";
-import { unlockAudio, getAudio, playCheer } from "./sounds.js";
+import { unlockAudio, getAudio, playCheer, stopCelebration } from "./sounds.js";
+import { createCelebration, stepCelebration, celebrationShow } from "./celebration.js";
 import { createEngine } from "./engine-sound.js";
 import { shouldShowTouchControls, isTouchScreen, attachTouchControls } from "./touch-controls.js";
 import { buildTrack } from "./tracks.js";
@@ -57,6 +57,7 @@ let displayLane = race.lane; // slides smoothly toward race.lane for drawing
 let rivalDisplayLane = 0; // the same for the Computer racer
 let confetti = []; // confetti pieces during the Finish celebration
 let finishedAt = 0; // when the Finish celebration started (seconds)
+let celebration = null; // the Finish celebration show (fireworks, trophy, confetti waves)
 
 // True only while a Race is running on screen.
 const isPlaying = () => flow.screen === "race";
@@ -203,6 +204,7 @@ function startRace(mode) {
   displayLane = race.lane;
   rivalDisplayLane = race.rival ? race.rival.lane : 0;
   confetti = [];
+  celebration = null;
   // If the Bike dropped out, the new Race waits paused behind Reconnect.
   if (lastDevice && !bike) {
     race = pauseRace(race);
@@ -232,14 +234,17 @@ function celebrate() {
   showScreen(flowRules.finishRace(flow));
   const { beatComputer } = flowRules.finishResult(race);
   finishMessage.textContent = beatComputer === true ? "You won!" : beatComputer === false ? "Great race!" : "You did it!";
-  confetti = createConfetti(gridWidth(canvas));
+  celebration = createCelebration(gridWidth(canvas), { beatComputer });
+  confetti = celebration.confetti;
   finishedAt = nowSeconds();
-  playCheer();
+  playCheer({ goldSparkle: celebration.goldSparkle });
   sendBikeLights(CELEBRATION_FLASH);
   rideAgainButton.focus(); // so Enter works on the keyboard
 }
 
 function rideAgain() {
+  stopCelebration();
+  celebration = null;
   sendBikeLights(stopFlashingCommand());
   showScreen(flowRules.rideAgain(flow));
   startRace(flow.mode);
@@ -247,9 +252,13 @@ function rideAgain() {
 
 rideAgainButton.addEventListener("click", () => rideAgain());
 homeButton.addEventListener("click", () => {
-  if (flow.screen === "finished") sendBikeLights(stopFlashingCommand());
+  if (flow.screen === "finished") {
+    sendBikeLights(stopFlashingCommand());
+    stopCelebration();
+  }
   showScreen(flowRules.goHome(flow));
   confetti = [];
+  celebration = null;
 });
 
 // Sound can only start after a tap or key press, so wake it up on the first
@@ -323,7 +332,10 @@ function loop(now) {
     race = stepRace(race, { pedal: pedalEffort(), ...takePresses() }, dt);
     if (flowRules.raceJustFinished(before, race)) celebrate();
   } else if (flow.screen === "finished") {
-    confetti = stepConfetti(confetti, dt, gridWidth(canvas), PIXEL_HEIGHT);
+    if (celebration) {
+      celebration = stepCelebration(celebration, dt, gridWidth(canvas), PIXEL_HEIGHT);
+      confetti = celebration.confetti;
+    }
     const { boost } = takePresses();
     if (boost && nowSeconds() - finishedAt > RIDE_AGAIN_BUTTON_DELAY) rideAgain();
   } else {
@@ -340,7 +352,10 @@ function loop(now) {
     bikeSteering: bike && bikeInputs ? bikeInputs.steering : null,
     laneSlide: race.lane - displayLane,
   });
-  drawFirstPerson(ctx, canvas, { race, displayLane, rivalDisplayLane, turn, confetti });
+  drawFirstPerson(ctx, canvas, {
+    race, displayLane, rivalDisplayLane, turn, confetti,
+    celebration: flow.screen === "finished" && celebration ? celebrationShow(celebration, gridWidth(canvas)) : null,
+  });
   requestAnimationFrame(loop);
 }
 
