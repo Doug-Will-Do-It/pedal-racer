@@ -16,7 +16,7 @@ Tap **Connect bike** and pick `FPDRP30` to ride with the Bike, or tap **Keyboard
 - **Little Rider** (yellow): the rider rolls along on its own, and pedaling makes it faster. There are ramps and no obstacles.
 - **Big Rider** (red): pedal to move, steer around puddles and hay bales (bumping one causes a gentle wobble, never a crash), and race a friendly Computer racer.
 
-Every race ends with confetti and a cheer, win or lose, then **Ride again?** The small home button (top-right) goes back to the mode choice.
+Every race ends with a big **Finish celebration**, win or lose: waves of confetti, fireworks, a big bouncing trophy with twinkling stars, a party horn, a victory fanfare, a cheering crowd and firework pops. Beating the Computer racer in Big Rider adds an extra-sparkly gold trophy, bonus star bursts and a gold shimmer chime. Then **Ride again?** The small home button (top-right) goes back to the mode choice.
 
 On the Bike: pedal to go, turn the handlebars to change lane, and press the green button to Boost. On an iPad without the Bike, big touch buttons appear: ◀ and ▶ steer, the lightning bolt Boosts, and you hold the pedal button to pedal.
 
@@ -79,7 +79,10 @@ The tests cover everything that doesn't need a browser:
   - `src/projection.js`, `src/camera.js`, `src/sprites.js`, `src/scenery.js` and `src/handlebars.js`: the first-person maths, all pure and tested. They cover where things land on screen, the camera's jump bounce and Wobble shake, what to draw and in what order, trees, and how far the handlebars turn.
   - `src/draw.js`: the shared pixel grid (painted small, then scaled up crisply), rectangles, and the speed bar.
   - `src/confetti.js`: the finish confetti.
-  - `src/sounds.js` and `src/engine-sound.js`: the cheer and engine sounds, made live with Web Audio. There are no sound files.
+  - `src/celebration.js`: the Finish celebration show (confetti waves, fireworks, trophy, stars, gold sparkle), pure and tested.
+  - `src/draw-celebration.js`: draws the fireworks, trophy and stars.
+  - `src/celebration-sounds.js`: the timed list of Finish celebration sounds, pure and tested.
+  - `src/sounds.js` and `src/engine-sound.js`: the Finish celebration sounds and the engine sound, made live with Web Audio. There are no sound files.
 - `tests/`: tests run by `node --test`.
 - `.github/workflows/tests.yml`: runs the tests on every pull request.
 - `.github/workflows/pages.yml`: publishes the site to GitHub Pages when `main` changes.

@@ -19,6 +19,7 @@ import {
 import { spritesAhead } from "./sprites.js";
 import { cameraFor } from "./camera.js";
 import { isBoosting, isWobbling, createRace } from "./race.js";
+import { drawCelebration } from "./draw-celebration.js";
 
 const COLORS = {
   skyTop: "#3c7cf0",
@@ -49,7 +50,8 @@ const EDGE_WIDTH = 5; // the red-and-white kerb at each side of the road
 
 /**
  * Draw one frame of a Race in first person.
- * view = { race, displayLane, rivalDisplayLane, turn, confetti, hud }.
+ * view = { race, displayLane, rivalDisplayLane, turn, confetti, celebration, hud }.
+ * celebration is the Finish celebration show to draw on top, if any.
  * displayLane slides smoothly toward race.lane, and the camera follows it
  * sideways; rivalDisplayLane does the same for the Computer racer. turn is how
  * far the handlebars are turned, -1 to 1 (see handlebars.js). hud: false
@@ -72,6 +74,8 @@ export function drawFirstPerson(ctx, canvas, view) {
     drawHandlebars(ctx, width, Math.max(-1, Math.min(1, (view.turn ?? 0) + wobble)));
     if (isWobbling(race)) drawDizzyStars(ctx, width, race.wobbleLeft);
     if (view.hud !== false) drawHud(ctx, race, view.confetti);
+    // The Finish celebration show goes on top of everything.
+    if (view.celebration) drawCelebration(ctx, view.celebration);
   });
 }
 

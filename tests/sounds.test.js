@@ -24,26 +24,29 @@ function pretendAudio(startState, { resumeRejects = false } = {}) {
       return Promise.resolve();
     }
     createOscillator() {
-      made.notes++;
-      return param({ type: "", frequency: { value: 0 }, connect: link, start() {}, stop() {} });
+      return param({ type: "", frequency: freqParam(), connect: link, start() { made.notes++; }, stop() {} });
     }
     createGain() {
       return param({
-        gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} },
+        gain: freqParam(),
         connect: link,
       });
     }
     createBiquadFilter() {
-      return param({ type: "", frequency: { value: 0 }, Q: { value: 0 }, connect: link });
+      return param({ type: "", frequency: freqParam(), Q: { value: 0 }, connect: link });
     }
     createBuffer(channels, length) {
       return { getChannelData: () => new Float32Array(length) };
     }
     createBufferSource() {
-      return param({ buffer: null, connect: link, start() {} });
+      return param({ buffer: null, connect: link, start() { made.notes++; }, stop() {} });
+    }
+    createDynamicsCompressor() {
+      return param({ connect: link });
     }
   }
   const link = (next) => next;
+  const freqParam = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} });
   const param = (object) => object;
   globalThis.window = { AudioContext: FakeAudioContext };
   return made;
