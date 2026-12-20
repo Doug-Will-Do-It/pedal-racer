@@ -62,7 +62,11 @@ The game is in first person (v2): you look down a dirt road toward hills and tre
 - [ ] Holding the pedal button goes faster, ◀ and ▶ change lane (and turn the drawn handlebars), and lightning Boosts.
 - [ ] The buttons don't hide the road or the handlebars in an annoying way.
 
-## 6. Optional: the Mac
+## 6. Screen stays on
+
+- [ ] Leave the game open, without touching the screen, for longer than the iPad's Auto-Lock time (Settings → Display & Brightness → Auto-Lock). The screen should stay on and not dim or lock. Try it on the mode choice, during a Race and on the finish screen. Also switch to another app and back, then wait again.
+
+## 7. Optional: the Mac
 
 - [ ] In Chrome on the MacBook, Connect bike works the same way, and the lights test (yes or no) gives the same result.
 

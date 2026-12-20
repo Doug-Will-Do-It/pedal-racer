@@ -23,6 +23,7 @@ import { bluetoothAvailable, connectBike, openBike } from "./bike-link.js";
 import { decodeBikePacket } from "./bike-protocol.js";
 import { encodeBikeCommand, CELEBRATION_FLASH, stopFlashingCommand } from "./bike-lights.js";
 import { createSmoother, addReading, pedalRateAt } from "./speed-smoother.js";
+import { keepScreenAwake } from "./wake-lock.js";
 
 // Pedaling this fast (turns per second) counts as full effort.
 const FULL_EFFORT_PEDAL_RATE = 2;
@@ -372,3 +373,7 @@ window.pedalRacerDebug = () => ({
   bikeConnected: Boolean(bike),
   bikeInputs,
 });
+
+// Keep the iPad's screen from dimming or locking while the game is open.
+// If the browser can't do this, the game plays exactly as before.
+keepScreenAwake(navigator, document);
